@@ -1,0 +1,66 @@
+/* Panel interno: más denso y funcional que la página pública. */
+.panel { background: #f4f5f7; font-size: 1rem; }
+.panel__cargando { padding: 3rem; text-align: center; color: var(--gris); }
+
+.barra {
+  background: var(--noche); color: #fff; position: sticky; top: 0; z-index: 20;
+}
+.barra__fila { display: flex; align-items: center; gap: 1rem; min-height: 4rem; }
+.barra .marca { color: #fff; margin-right: auto; }
+.barra .marca small { color: rgba(255,255,255,.7); }
+.barra__usuario { font-size: .92rem; color: rgba(255,255,255,.8); text-align: right; line-height: 1.3; }
+.barra button { background: none; border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 999px; padding: .45rem .9rem; font: inherit; font-size: .9rem; cursor: pointer; }
+.barra button:hover { background: rgba(255,255,255,.1); }
+
+.pestanas { display: flex; gap: .25rem; overflow-x: auto; scrollbar-width: none; }
+.pestanas button {
+  background: none; border: 0; color: rgba(255,255,255,.75); font: 600 .95rem var(--sans);
+  padding: .8rem 1rem; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+}
+.pestanas button[aria-selected="true"] { color: #fff; border-bottom-color: var(--agua); }
+.pestanas button:hover { color: #fff; }
+
+.vista { padding-block: 2rem 4rem; display: grid; gap: 1.5rem; }
+.vista > h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); }
+.vista__sub { color: var(--gris); margin-top: -.75rem; }
+
+.bloque { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 1.25rem 1.4rem; display: grid; gap: 1rem; }
+.bloque > h2 { font-size: 1.3rem; display: flex; align-items: center; gap: .6rem; }
+.contador { font: 600 .8rem var(--sans); background: var(--fuente); color: #fff; border-radius: 999px; padding: .15rem .55rem; }
+.vacio { color: var(--gris); font-size: .95rem; }
+
+.filas { list-style: none; margin: 0; padding: 0; display: grid; }
+.fila { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; padding: .8rem 0; border-top: 1px solid var(--linea); }
+.fila:first-child { border-top: 0; }
+.fila__nombre { font-weight: 600; }
+.fila__detalle { color: var(--gris); font-size: .9rem; }
+.fila__datos { margin-right: auto; display: grid; }
+.fila__acciones { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+
+.chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; font-weight: 600; padding: .2rem .6rem; border-radius: 999px; background: #e9eef6; color: var(--fuente); }
+.chip--lider { background: #fdf1d9; color: #7a4d00; }
+.chip--admin { background: var(--noche); color: #fff; }
+.chip--pendiente { background: #fff3e0; color: #8a4b00; }
+
+.mini { min-height: 36px; padding: .4rem .9rem; font-size: .9rem; }
+.boton--peligro { background: #fff; color: #a12a2a; border-color: #e7c4c4; }
+.boton--peligro:hover { background: #fbeaea; }
+.boton:disabled { opacity: .55; cursor: not-allowed; }
+
+.interruptor { display: inline-flex; align-items: center; gap: .4rem; font-size: .92rem; cursor: pointer; }
+.interruptor input { width: 1.1rem; height: 1.1rem; accent-color: var(--fuente); }
+
+.agregar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; padding-top: .5rem; border-top: 1px dashed var(--linea); }
+.agregar .campo { flex: 1 1 12rem; }
+.agregar .campo label { font-size: .85rem; }
+.agregar select, .agregar input { padding: .55rem .7rem; }
+
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1.25rem; align-items: start; }
+.area { border: 1px solid var(--linea); border-radius: 10px; padding: .9rem 1rem; display: grid; gap: .6rem; }
+.area h3 { font-family: var(--sans); font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+
+.espera { max-width: 34rem; margin: 4rem auto; text-align: center; display: grid; gap: 1rem; justify-items: center; }
+.espera h1 { font-size: 2rem; }
+.espera p { color: var(--gris); }
+
+.toast { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 60; max-width: calc(100% - 2rem); }

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jesús Fuente de Vida · Iglesia cristiana en Fairdale, Louisville</title>
+  <meta name="description" content="Iglesia cristiana hispana en Fairdale, Louisville, Kentucky. Culto los domingos a las 2:00 p. m. y estudio bíblico los jueves a las 7:30 p. m. Ven como eres.">
+  <meta name="theme-color" content="#0f2236">
+  <meta property="og:title" content="Jesús Fuente de Vida">
+  <meta property="og:description" content="Un lugar para creer, crecer y pertenecer. Domingos 2:00 p. m. en Fairdale, KY.">
+  <meta property="og:image" content="img/portada.webp">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="./">
+        <img src="img/logo.webp" alt="Logo de Jesús Fuente de Vida: una gota de agua con una paloma sobre una Biblia abierta" width="44" height="44">
+        <span>Jesús<small>Fuente de Vida</small></span>
+      </a>
+      <button class="boton-menu" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav aria-label="Principal">
+        <ul class="menu" id="menu">
+          <li><a href="#nosotros">Nuestra iglesia</a></li>
+          <li><a href="#horarios">Horarios</a></li>
+          <li><a href="#ministerios">Ministerios</a></li>
+          <li><a href="#oracion">Oración</a></li>
+          <li><a href="#visitanos">Visítanos</a></li>
+          <li class="menu__entrar"><a href="entrar.html">Entrar</a></li>
+        </ul>
+      </nav>
+      <a class="boton boton--principal boton--entrar" href="entrar.html">Entrar</a>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-portada">
+      <img class="portada__foto" src="img/portada.webp" alt="" width="1536" height="1024" fetchpriority="high">
+      <div class="contenedor">
+        <div class="portada__texto">
+          <h1 id="titulo-portada">Hay una fuente de vida para ti.</h1>
+          <p>Un lugar para creer, crecer y pertenecer. Una familia que camina contigo.</p>
+          <div class="portada__acciones">
+            <a class="boton boton--claro" href="#horarios">Planea tu visita</a>
+            <a class="boton boton--borde" href="#nosotros">Conoce la iglesia</a>
+          </div>
+        </div>
+        <div class="domingo">
+          <span class="domingo__dia">Te esperamos este domingo</span>
+          <span class="domingo__hora">2:00 p. m.</span>
+          <span class="domingo__lugar">8804 National Tpke, Fairdale</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="nosotros" aria-labelledby="titulo-nosotros">
+      <div class="contenedor nosotros">
+        <div class="intro">
+          <h2 id="titulo-nosotros">Más que un lugar, una familia.</h2>
+          <p>Somos una comunidad cristiana que quiere conocer a Jesús, compartir su amor y caminar juntos. Aquí hay un lugar para ti y tu familia.</p>
+        </div>
+        <ul class="pilares">
+          <li><h3>Centrados en Jesús</h3><p>Su Palabra guía nuestro camino.</p></li>
+          <li><h3>Conectados en amor</h3><p>Cuidamos los unos de los otros.</p></li>
+          <li><h3>Llamados a servir</h3><p>Compartimos lo que hemos recibido.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="seccion seccion--arena" id="horarios" aria-labelledby="titulo-horarios">
+      <div class="contenedor">
+        <div class="intro">
+          <h2 id="titulo-horarios">Nos encontramos aquí.</h2>
+          <p>Horario de Kentucky. Trae a tu familia: hay un lugar para todos.</p>
+        </div>
+        <div class="horarios">
+          <article class="horario">
+            <span class="horario__dia">Domingo</span>
+            <h3>Culto de adoración</h3>
+            <p>Celebramos a Jesús y compartimos la Palabra en familia.</p>
+            <span class="horario__hora">2:00 p. m.</span>
+          </article>
+          <article class="horario">
+            <span class="horario__dia">Jueves</span>
+            <h3>Estudio bíblico y oración</h3>
+            <p>Un tiempo para aprender, orar y acercarnos a Dios.</p>
+            <span class="horario__hora">7:30 p. m.</span>
+          </article>
+          <aside class="primera-vez" aria-labelledby="titulo-primera">
+            <h3 id="titulo-primera">¿Es tu primera vez?</h3>
+            <p>No necesitas saberlo todo ni tenerlo todo resuelto. Nos alegra recibirte tal como eres.</p>
+            <ul>
+              <li>El culto dura cerca de dos horas.</li>
+              <li>Hay un espacio para los niños.</li>
+              <li>Alguien de Bienvenida te recibirá en la entrada.</li>
+            </ul>
+            <a class="boton boton--claro" href="#visitanos">Cómo llegar</a>
+          </aside>
+        </div>
+
+        <h3 class="subtitulo">Próximos encuentros</h3>
+        <ul class="agenda" id="agenda" aria-live="polite"></ul>
+      </div>
+    </section>
+
+    <section class="seccion" id="ministerios" aria-labelledby="titulo-ministerios">
+      <div class="contenedor">
+        <div class="intro">
+          <h2 id="titulo-ministerios">Tu don tiene un propósito.</h2>
+          <p>Hay muchas maneras de compartir el amor de Dios. Encuentra tu lugar para servir.</p>
+        </div>
+        <ul class="ministerios">
+          <li class="ministerio"><h3>Alabanza</h3><p>Voces, músicos y coro que guían a la iglesia en la adoración.</p></li>
+          <li class="ministerio"><h3>Audiovisuales</h3><p>Audio, transmisión, proyección y producción visual.</p></li>
+          <li class="ministerio"><h3>Danza</h3><p>Adoración a Dios a través del movimiento.</p></li>
+          <li class="ministerio"><h3>Oración</h3><p>Intercedemos por la iglesia, las familias y cada petición.</p></li>
+          <li class="ministerio"><h3>Niños</h3><p>Un espacio seguro para que los pequeños conozcan a Jesús.</p></li>
+          <li class="ministerio"><h3>Jóvenes</h3><p>Una generación que crece en fe y en amistad.</p></li>
+          <li class="ministerio"><h3>Damas</h3><p>Mujeres que se acompañan, oran y sirven juntas.</p></li>
+          <li class="ministerio"><h3>Caballeros</h3><p>Hombres que se fortalecen en la fe y en el servicio.</p></li>
+          <li class="ministerio"><h3>Servicio</h3><p>Cocina, ujieres y todo lo que hace que la casa funcione.</p></li>
+          <li class="ministerio"><h3>Evangelismo</h3><p>Llevamos el mensaje de Jesús a nuestra comunidad.</p></li>
+          <li class="ministerio"><h3>Bienvenida</h3><p>Recibimos a cada persona que llega por primera vez.</p></li>
+        </ul>
+        <div class="servir">
+          <p>¿Te gustaría servir? Crea tu cuenta y cuéntanos qué sabes hacer. Un líder se pondrá en contacto contigo.</p>
+          <a class="boton boton--principal" href="entrar.html?modo=registro">Quiero servir</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion palabra" aria-labelledby="titulo-palabra">
+      <div class="contenedor">
+        <svg class="palabra__gota" viewBox="0 0 56 72" fill="none" aria-hidden="true"><path d="M28 2C28 2 4 32 4 47a24 24 0 0 0 48 0C52 32 28 2 28 2Z" stroke="currentColor" stroke-width="2.5"/><path d="M16 49a12 12 0 0 0 12 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <h2 id="titulo-palabra" class="solo-lectores">Una palabra para tu camino</h2>
+        <blockquote>«Yo he venido para que tengan vida, y para que la tengan en abundancia».</blockquote>
+        <cite>Juan 10:10</cite>
+      </div>
+    </section>
+
+    <section class="seccion seccion--arena" id="oracion" aria-labelledby="titulo-oracion">
+      <div class="contenedor oracion">
+        <div class="intro">
+          <h2 id="titulo-oracion">Queremos orar contigo.</h2>
+          <p>No tienes que caminar solo. Escribe tu petición y el equipo de oración la llevará delante de Dios.</p>
+          <p>Solo el ministerio de Oración y los pastores la leen.</p>
+        </div>
+        <form class="formulario" id="form-oracion" novalidate>
+          <div class="campo">
+            <label for="or-nombre">Tu nombre</label>
+            <input id="or-nombre" name="nombre" autocomplete="name" maxlength="80">
+            <span class="ayuda">Opcional. Puedes dejarlo en blanco.</span>
+          </div>
+          <div class="campo">
+            <label for="or-contacto">Teléfono o correo</label>
+            <input id="or-contacto" name="contacto" autocomplete="email" maxlength="120">
+            <span class="ayuda">Opcional. Solo si quieres que te llamemos.</span>
+          </div>
+          <div class="campo">
+            <label for="or-peticion">Tu petición</label>
+            <textarea id="or-peticion" name="peticion" required maxlength="2000"></textarea>
+          </div>
+          <label class="casilla"><input type="checkbox" name="privada" checked> Que sea privada: no compartirla en el culto.</label>
+          <p class="mensaje" id="or-mensaje" role="status" hidden></p>
+          <button class="boton boton--principal" type="submit">Enviar petición</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="seccion" id="visitanos" aria-labelledby="titulo-visita">
+      <div class="contenedor visita">
+        <div class="visita__datos">
+          <h2 id="titulo-visita">Ven como eres. Te esperamos.</h2>
+          <address>Jesús Fuente de Vida<br>8804 National Tpke<br>Fairdale, KY 40118</address>
+          <div class="visita__acciones">
+            <a class="boton boton--principal" href="https://www.google.com/maps/dir/?api=1&destination=8804+National+Tpke,+Fairdale,+KY+40118" target="_blank" rel="noopener">Abrir en Google Maps</a>
+            <a class="boton boton--borde-oscuro" href="https://maps.apple.com/?daddr=8804+National+Tpke,+Fairdale,+KY+40118" target="_blank" rel="noopener">Apple Maps</a>
+          </div>
+        </div>
+        <iframe class="mapa" title="Mapa de la iglesia en 8804 National Tpke, Fairdale" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+          src="https://www.google.com/maps?q=8804+National+Tpke,+Fairdale,+KY+40118&output=embed"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <div class="pie__columnas">
+        <div>
+          <a class="marca" href="./">
+            <img src="img/logo.webp" alt="" width="44" height="44">
+            <span>Jesús<small>Fuente de Vida</small></span>
+          </a>
+          <p class="pie__direccion">8804 National Tpke, Fairdale, KY 40118</p>
+        </div>
+        <div>
+          <h3>Horarios</h3>
+          <ul><li>Domingo, culto: 2:00 p. m.</li><li>Jueves, estudio bíblico: 7:30 p. m.</li></ul>
+        </div>
+        <div>
+          <h3>Miembros</h3>
+          <ul><li><a href="entrar.html">Entrar</a></li><li><a href="entrar.html?modo=registro">Crear una cuenta</a></li><li><a href="privacidad.html">Privacidad</a></li></ul>
+        </div>
+      </div>
+      <p class="pie__final">© <span id="anio">2026</span> Jesús Fuente de Vida · Fairdale, Kentucky</p>
+    </div>
+  </footer>
+
+  <script src="vendor/supabase.js" defer></script>
+  <script src="js/inicio.js" type="module"></script>
+</body>
+</html>

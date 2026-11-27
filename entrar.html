@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · Jesús Fuente de Vida</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f2236">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/acceso.css">
+</head>
+<body class="acceso">
+  <main class="acceso__caja">
+    <a class="marca" href="./">
+      <img src="img/logo.webp" alt="" width="44" height="44">
+      <span>Jesús<small>Fuente de Vida</small></span>
+    </a>
+
+    <!-- Entrar -->
+    <form class="formulario" id="f-entrar" data-modo="entrar">
+      <h1>Entrar</h1>
+      <div class="campo">
+        <label for="e-correo">Correo</label>
+        <input id="e-correo" name="correo" type="email" autocomplete="email" required>
+      </div>
+      <div class="campo">
+        <label for="e-clave">Contraseña</label>
+        <input id="e-clave" name="clave" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="mensaje" role="status" hidden></p>
+      <button class="boton boton--principal" type="submit">Entrar</button>
+      <p class="acceso__otros">
+        <a href="?modo=registro">Crear una cuenta</a>
+        <a href="?modo=recuperar">Olvidé mi contraseña</a>
+      </p>
+    </form>
+
+    <!-- Crear cuenta -->
+    <form class="formulario" id="f-registro" data-modo="registro" hidden>
+      <h1>Crear una cuenta</h1>
+      <p class="acceso__nota">Después de crearla, el administrador de la iglesia la aprobará y te asignará tu ministerio.</p>
+      <div class="campo">
+        <label for="r-nombre">Nombre completo</label>
+        <input id="r-nombre" name="nombre" autocomplete="name" required maxlength="120">
+      </div>
+      <div class="campo">
+        <label for="r-correo">Correo</label>
+        <input id="r-correo" name="correo" type="email" autocomplete="email" required>
+      </div>
+      <div class="campo">
+        <label for="r-clave">Contraseña</label>
+        <input id="r-clave" name="clave" type="password" autocomplete="new-password" minlength="12" required>
+        <span class="ayuda">Al menos 12 caracteres.</span>
+      </div>
+      <div class="campo">
+        <label for="r-clave2">Repite la contraseña</label>
+        <input id="r-clave2" name="clave2" type="password" autocomplete="new-password" minlength="12" required>
+      </div>
+      <p class="mensaje" role="status" hidden></p>
+      <button class="boton boton--principal" type="submit">Crear cuenta</button>
+      <p class="acceso__otros"><a href="?modo=entrar">Ya tengo cuenta</a></p>
+    </form>
+
+    <!-- Recuperar -->
+    <form class="formulario" id="f-recuperar" data-modo="recuperar" hidden>
+      <h1>Recuperar contraseña</h1>
+      <p class="acceso__nota">Te enviaremos un enlace a tu correo para crear una contraseña nueva.</p>
+      <div class="campo">
+        <label for="c-correo">Correo</label>
+        <input id="c-correo" name="correo" type="email" autocomplete="email" required>
+      </div>
+      <p class="mensaje" role="status" hidden></p>
+      <button class="boton boton--principal" type="submit">Enviar enlace</button>
+      <p class="acceso__otros"><a href="?modo=entrar">Volver a entrar</a></p>
+    </form>
+
+    <!-- Nueva contraseña (al volver del enlace del correo) -->
+    <form class="formulario" id="f-nueva" data-modo="nueva" hidden>
+      <h1>Nueva contraseña</h1>
+      <div class="campo">
+        <label for="n-clave">Contraseña nueva</label>
+        <input id="n-clave" name="clave" type="password" autocomplete="new-password" minlength="12" required>
+        <span class="ayuda">Al menos 12 caracteres.</span>
+      </div>
+      <p class="mensaje" role="status" hidden></p>
+      <button class="boton boton--principal" type="submit">Guardar contraseña</button>
+    </form>
+  </main>
+
+  <script src="vendor/supabase.js" defer></script>
+  <script src="js/entrar.js" type="module"></script>
+</body>
+</html>
