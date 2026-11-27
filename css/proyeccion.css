@@ -1,0 +1,24 @@
+/* Proyección de letras: texto grande, blanco sobre azul noche, una estrofa por pantalla. */
+:root { --noche: #0f2236; --agua: #4a8fe0; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: var(--sans); overflow: hidden; }
+.pantalla { position: fixed; inset: 0; display: grid; place-items: center; padding: 6vh 6vw; background: radial-gradient(ellipse at 50% 120%, #1c3d63 0%, var(--noche) 60%, #081420 100%); cursor: pointer; user-select: none; transition: opacity .25s; }
+.pantalla--negra { opacity: 0; }
+.diapositiva { text-align: center; display: grid; gap: 2.5vh; max-width: 90vw; }
+.diapositiva__texto { font: 600 clamp(1.8rem, 5.2vw, 5.5rem)/1.28 var(--serif); white-space: pre-line; text-wrap: balance; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.diapositiva--titulo .diapositiva__texto { font-size: clamp(2.4rem, 7vw, 7rem); }
+.diapositiva__autor { font-size: clamp(1rem, 2vw, 1.8rem); color: #a9c8ee; }
+.diapositiva__pie { position: fixed; left: 0; right: 0; bottom: 3vh; text-align: center; font-size: clamp(.8rem, 1.2vw, 1.1rem); color: rgba(255,255,255,.45); }
+.pantalla__estado { font-size: 1.4rem; color: rgba(255,255,255,.8); text-align: center; max-width: 36rem; line-height: 1.5; }
+.pantalla__estado a { color: #9cc3f2; }
+.controles { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: .4rem; align-items: center; background: rgba(15,34,54,.88); padding: .45rem; border-radius: 999px; opacity: 0; transition: opacity .2s; z-index: 2; }
+body:hover .controles, .controles:focus-within { opacity: 1; }
+.controles button, .controles select { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: .45rem .85rem; font: inherit; font-size: .9rem; cursor: pointer; }
+.controles select option { color: #000; }
+.controles button[aria-pressed="true"] { background: var(--agua); }
+.controles__pos { font-size: .85rem; color: rgba(255,255,255,.75); min-width: 4.5rem; text-align: center; }
+.ayuda-teclas { position: fixed; top: .6rem; left: 0; right: 0; text-align: center; font-size: .8rem; color: rgba(255,255,255,.5); margin: 0; opacity: 0; transition: opacity .2s; pointer-events: none; }
+body:hover .ayuda-teclas { opacity: 1; }
+:fullscreen .controles, :fullscreen .ayuda-teclas { display: none; }
+:focus-visible { outline: 3px solid var(--agua); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pantalla, .controles { transition: none; } }

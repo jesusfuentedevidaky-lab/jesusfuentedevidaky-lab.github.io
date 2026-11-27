@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proyección · Jesús Fuente de Vida</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/proyeccion.css">
+</head>
+<body>
+  <main id="pantalla" class="pantalla" aria-live="polite">
+    <p class="pantalla__estado">Cargando canciones…</p>
+  </main>
+  <nav class="controles" aria-label="Controles de proyección">
+    <button data-accion="anterior" aria-label="Anterior">‹</button>
+    <span class="controles__pos" id="posicion"></span>
+    <button data-accion="siguiente" aria-label="Siguiente">›</button>
+    <select id="saltar" aria-label="Ir a canción"></select>
+    <button data-accion="negro" aria-pressed="false">Pantalla negra</button>
+    <button data-accion="completa">Pantalla completa</button>
+  </nav>
+  <p class="ayuda-teclas">Flechas o barra espaciadora: avanzar · B: pantalla negra · F: pantalla completa · Clic a la derecha avanza, a la izquierda retrocede</p>
+  <script src="vendor/supabase.js" defer></script>
+  <script src="js/proyeccion.js" type="module"></script>
+</body>
+</html>

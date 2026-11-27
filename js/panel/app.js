@@ -1,0 +1,119 @@
+// Entrada del panel interno. Rutas con # para que cada pestaña tenga su propio enlace:
+// #inicio, #calendario, #m/<clave>/<herramienta>, #supervision, #admin, #perfil
+import { render } from '../../vendor/preact-htm.js';
+import { html, useState, useEffect, useCallback, Toast, Subpestanas } from './ui.js';
+import { sb, mensajeError } from '../conexion.js';
+import { cargarBase, calcularPermisos } from './datos.js';
+import { pestanasDe, lemaDe } from './herramientas.js';
+import { Inicio } from './inicio.js';
+import { Calendario } from './calendario.js';
+import { Supervision } from './supervision.js';
+import { Administracion } from './admin.js';
+import { Perfil } from './perfil.js';
+
+const leerRuta = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+
+function Espera({ yo, salir }) {
+  const rechazado = yo.estado === 'rechazado';
+  return html`<main class="espera contenedor">
+    <img src="img/logo.webp" alt="" width="72" height="72" />
+    <h1>${rechazado ? 'Tu cuenta no fue aprobada' : `Bienvenido, ${yo.nombre.split(' ')[0]}`}</h1>
+    <p>${rechazado
+      ? 'Si crees que es un error, habla con el pastor o el administrador de la iglesia.'
+      : 'Tu cuenta está creada. El administrador la revisará pronto; cuando te aprueben y te asignen un ministerio, aquí verás tus herramientas.'}</p>
+    ${!rechazado && html`<p class="espera__versiculo">«Cada uno según el don que ha recibido, minístrelo a los otros.» — 1 Pedro 4:10</p>`}
+    <button class="boton boton--borde-oscuro" onClick=${salir}>Salir</button>
+  </main>`;
+}
+
+function Ministerio({ d, p, m, herramienta, ir, recargar }) {
+  const pestanas = pestanasDe(p, m);
+  const actual = pestanas.find((t) => t.id === herramienta) || pestanas[0];
+  const lema = lemaDe(m);
+  const rol = p.lideraMinisterio(m.id) ? 'Líder del ministerio'
+    : p.misInt.some((i) => i.ministerio_id === m.id && i.rol === 'lider') ? 'Líder de área'
+    : p.pertenece(m.id) ? 'Servidor' : p.pastor ? 'Vista pastoral' : p.admin ? 'Administrador' : '';
+  return html`<section class="vista contenedor">
+    <header class="ministerio__cabeza">
+      <div><h1>${m.nombre}</h1>${rol && html`<span class="chip chip--lider">${rol}</span>`}</div>
+      ${lema && html`<p class="ministerio__lema">${lema}</p>`}
+    </header>
+    <${Subpestanas} actual=${actual?.id} cambiar=${(id) => ir(`m/${m.clave}/${id}`)}
+      pestanas=${pestanas.map((t) => ({ id: t.id, texto: t.texto }))} />
+    ${actual ? actual.vista({ key: `${m.id}-${actual.id}`, d, p, m, recargar }) : html`<p class="vacio">No tienes herramientas en este ministerio.</p>`}
+  </section>`;
+}
+
+function App({ sesion }) {
+  const [d, setD] = useState(null);
+  const [error, setError] = useState(null);
+  const [ruta, setRuta] = useState(leerRuta);
+  const [menu, setMenu] = useState(false);
+
+  const recargar = useCallback(async () => {
+    try { setD(await cargarBase(sesion.user.id)); setError(null); }
+    catch (e) { setError(mensajeError(e)); }
+  }, [sesion]);
+  useEffect(() => { recargar(); }, [recargar]);
+  useEffect(() => {
+    const cambio = () => { setRuta(leerRuta()); setMenu(false); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', cambio);
+    return () => window.removeEventListener('hashchange', cambio);
+  }, []);
+  const ir = (destino) => { location.hash = destino.startsWith('m:') ? `m/${destino.slice(2)}` : destino; };
+  const salir = async () => { await sb.auth.signOut(); location.replace('entrar.html'); };
+
+  if (error) return html`<main class="espera contenedor"><h1>No se pudo cargar tu panel</h1><p>${error}</p>
+    <button class="boton boton--principal" onClick=${recargar}>Reintentar</button></main>`;
+  if (!d) return html`<p class="panel__cargando">Cargando tu panel…</p>`;
+  if (d.yo.estado !== 'aprobado') return html`<${Espera} yo=${d.yo} salir=${salir} />`;
+
+  const p = calcularPermisos(d);
+  const misMinisterios = d.ministerios.filter((m) => p.pertenece(m.id));
+  const otros = p.veTodo ? d.ministerios.filter((m) => !p.pertenece(m.id)) : [];
+  const [seccion = 'inicio', clave, herramienta] = ruta;
+  const mActual = seccion === 'm' && d.ministerios.find((m) => m.clave === clave && (p.veTodo || p.pertenece(m.id)));
+  const pendientes = d.personas.filter((x) => x.estado === 'pendiente').length;
+
+  const enlaces = [
+    { id: 'inicio', texto: 'Inicio' },
+    { id: 'calendario', texto: 'Calendario' },
+    ...misMinisterios.map((m) => ({ id: `m/${m.clave}`, texto: m.nombre })),
+    ...(p.veTodo ? [{ id: 'supervision', texto: 'Supervisión' }] : []),
+    ...(p.admin ? [{ id: 'admin', texto: 'Administración', contador: pendientes }] : []),
+  ];
+  const activo = mActual ? `m/${mActual.clave}` : seccion;
+
+  return html`
+    <a class="saltar" href="#contenido">Ir al contenido</a>
+    <header class="barra">
+      <div class="contenedor barra__fila">
+        <a class="marca" href="./"><img src="img/logo.webp" alt="" width="40" height="40" /><span>Jesús<small>Fuente de Vida</small></span></a>
+        <button class="barra__menu" aria-expanded=${menu} aria-controls="nav-panel" onClick=${() => setMenu(!menu)}>Menú</button>
+        <a class="barra__usuario" href="#perfil" title="Mi perfil">${d.yo.nombre.split(' ')[0]}${p.admin ? ' · Admin' : p.pastor ? ' · Pastor' : ''}</a>
+        <button class="barra__salir" onClick=${salir}>Salir</button>
+      </div>
+      <nav id="nav-panel" class=${`contenedor pestanas ${menu ? 'pestanas--abiertas' : ''}`} aria-label="Secciones del panel">
+        ${enlaces.map((t) => html`<a key=${t.id} href=${`#${t.id}`} aria-current=${t.id === activo ? 'page' : null}>${t.texto}${t.contador ? html` <span class="contador">${t.contador}</span>` : ''}</a>`)}
+        ${otros.length > 0 && html`<select class="pestanas__otros" aria-label="Ver otro ministerio" value=${mActual && !p.pertenece(mActual.id) ? mActual.clave : ''}
+          onChange=${(e) => e.target.value && ir(`m/${e.target.value}`)}>
+          <option value="">Otros ministerios…</option>${otros.map((m) => html`<option value=${m.clave}>${m.nombre}</option>`)}</select>`}
+        <a href="#perfil" aria-current=${seccion === 'perfil' ? 'page' : null}>Mi perfil</a>
+      </nav>
+    </header>
+    <main id="contenido" tabindex="-1">
+      ${mActual ? html`<${Ministerio} key=${mActual.id} d=${d} p=${p} m=${mActual} herramienta=${herramienta} ir=${ir} recargar=${recargar} />`
+        : seccion === 'calendario' ? html`<${Calendario} d=${d} p=${p} />`
+        : seccion === 'supervision' && p.veTodo ? html`<${Supervision} d=${d} p=${p} />`
+        : seccion === 'admin' && p.admin ? html`<${Administracion} d=${d} p=${p} recargar=${recargar} />`
+        : seccion === 'perfil' ? html`<${Perfil} d=${d} recargar=${recargar} />`
+        : html`<${Inicio} d=${d} p=${p} ir=${ir} />`}
+    </main>
+    <footer class="pie-panel contenedor"><p>«Servid unos a otros por amor.» — Gálatas 5:13</p></footer>
+    <${Toast} />`;
+}
+
+const { data: { session } } = await sb.auth.getSession();
+if (!session) location.replace('entrar.html');
+else render(html`<${App} sesion=${session} />`, document.getElementById('app'));
+sb.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT') location.replace('entrar.html'); });

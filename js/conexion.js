@@ -16,5 +16,9 @@ export function mensajeError(error) {
   if (m.includes('rate limit') || m.includes('too many')) return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
   if (error?.code === '42501' || m.includes('row-level security')) return 'Tu cargo no permite hacer esto.';
+  if (error?.code === 'PGRST205' || m.includes('schema cache')) return 'Esta herramienta todavía no está activada en la base de datos.';
+  if (error?.code === '23505' || m.includes('duplicate key')) return 'Eso ya existe: revisa que no esté repetido.';
+  if (error?.code === '23514' || m.includes('violates check constraint')) return 'Algún dato no es válido o es demasiado largo. Revísalo.';
+  if (error?.code === '23503') return 'No se puede, porque está unido a otros datos.';
   return error?.message || 'Algo salió mal. Inténtalo de nuevo.';
 }

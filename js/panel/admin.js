@@ -1,0 +1,156 @@
+// Administración: aprobar cuentas, cargos generales (pastor, administrador), líderes de ministerio,
+// datos de cada ministerio y catálogo de habilidades.
+import { html, useState, ejecutar, Subpestanas, Campo, confirmar } from './ui.js';
+import { sb } from '../conexion.js';
+import { nombreDe } from './datos.js';
+
+export function Administracion({ d, p, recargar }) {
+  const pendientes = d.personas.filter((x) => x.estado === 'pendiente');
+  const [vista, setVista] = useState(pendientes.length ? 'cuentas' : 'personas');
+  return html`<section class="vista contenedor">
+    <h1>Administración</h1>
+    <${Subpestanas} actual=${vista} cambiar=${setVista} pestanas=${[
+      { id: 'cuentas', texto: 'Cuentas por aprobar', contador: pendientes.length },
+      { id: 'personas', texto: 'Personas y cargos' },
+      { id: 'lideres', texto: 'Líderes de ministerio' },
+      { id: 'ministerios', texto: 'Ministerios' },
+      { id: 'habilidades', texto: 'Habilidades' },
+    ]} />
+    ${vista === 'cuentas' && html`<${Cuentas} d=${d} pendientes=${pendientes} recargar=${recargar} />`}
+    ${vista === 'personas' && html`<${Personas} d=${d} recargar=${recargar} />`}
+    ${vista === 'lideres' && html`<div class="bloque"><h2>Líderes de ministerio</h2>
+      <p class="ayuda">El líder de cada ministerio crea sus áreas, nombra líderes de área y agrega servidores.</p>
+      <ul class="filas">${d.ministerios.map((m) => html`<${LideresMinisterio} key=${m.id} d=${d} m=${m} recargar=${recargar} />`)}</ul></div>`}
+    ${vista === 'ministerios' && html`<${Ministerios} d=${d} recargar=${recargar} />`}
+    ${vista === 'habilidades' && html`<${Habilidades} d=${d} recargar=${recargar} />`}
+  </section>`;
+}
+
+function Cuentas({ d, pendientes, recargar }) {
+  const revisar = (id, estado) => ejecutar(() => sb.rpc('revisar_persona', { p_persona: id, p_estado: estado }),
+    estado === 'aprobado' ? 'Cuenta aprobada.' : 'Cuenta rechazada.', recargar);
+  const rechazados = d.personas.filter((x) => x.estado === 'rechazado');
+  return html`<div class="bloque">
+    <h2>Cuentas por aprobar</h2>
+    <p class="ayuda">Aprueba solo a personas que conoces de la iglesia. Después, nómbralas en un ministerio.</p>
+    ${pendientes.length === 0 ? html`<p class="vacio">No hay cuentas esperando.</p>` : html`<ul class="filas">
+      ${pendientes.map((x) => html`<li class="fila" key=${x.id}>
+        <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span>
+          <span class="fila__detalle">${x.correo} · se registró el ${new Date(x.creado_en).toLocaleDateString('es')}</span></span>
+        <span class="fila__acciones">
+          <button class="boton boton--principal mini" onClick=${() => revisar(x.id, 'aprobado')}>Aprobar</button>
+          <button class="boton boton--peligro mini" onClick=${() => confirmar(`¿Rechazar la cuenta de ${x.nombre}?`) && revisar(x.id, 'rechazado')}>Rechazar</button>
+        </span></li>`)}</ul>`}
+    ${rechazados.length > 0 && html`<h3 class="subtitulo-modal">Rechazadas</h3><ul class="filas">${rechazados.map((x) => html`<li class="fila" key=${x.id}>
+      <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span><span class="fila__detalle">${x.correo}</span></span>
+      <button class="boton boton--borde-oscuro mini" onClick=${() => revisar(x.id, 'aprobado')}>Aprobar</button></li>`)}</ul>`}
+  </div>`;
+}
+
+function Personas({ d, recargar }) {
+  const [buscar, setBuscar] = useState('');
+  const tiene = (id, cargo) => d.cargos.some((c) => c.persona_id === id && c.cargo === cargo);
+  const cambiarCargo = (id, cargo, dar) => ejecutar(() => dar
+    ? sb.from('cargos_generales').insert({ persona_id: id, cargo, asignado_por: d.yo.id })
+    : sb.from('cargos_generales').delete().match({ persona_id: id, cargo }), dar ? 'Cargo asignado.' : 'Cargo quitado.', recargar);
+  const q = buscar.trim().toLowerCase();
+  const lista = d.personas.filter((x) => x.estado === 'aprobado' && (!q || x.nombre.toLowerCase().includes(q) || (x.correo || '').toLowerCase().includes(q)));
+  const dondeSirve = (id) => d.integrantes.filter((i) => i.persona_id === id).map((i) => {
+    const m = d.ministerios.find((x) => x.id === i.ministerio_id)?.nombre;
+    const a = d.areas.find((x) => x.id === i.area_id)?.nombre;
+    return `${m}${a ? ` · ${a}` : ''}${i.rol === 'lider' ? ' (líder)' : ''}`;
+  });
+  const exportar = () => {
+    const filas = [['Nombre', 'Correo', 'Teléfono', 'Cargos', 'Ministerios'],
+      ...lista.map((x) => [x.nombre, x.correo, x.telefono || '', ['pastor', 'admin'].filter((c) => tiene(x.id, c)).join(' '), dondeSirve(x.id).join('; ')])];
+    const csv = '﻿' + filas.map((f) => f.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\n');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'miembros-fuente-de-vida.csv' });
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+  return html`<div class="bloque">
+    <h2>Personas <span class="contador">${lista.length}</span></h2>
+    <div class="barra-herramientas">
+      <input class="buscador" type="search" placeholder="Buscar por nombre o correo" value=${buscar} onInput=${(e) => setBuscar(e.target.value)} aria-label="Buscar persona" />
+      <button class="boton boton--borde-oscuro mini" onClick=${exportar}>Descargar lista (Excel)</button>
+    </div>
+    <ul class="filas">${lista.map((x) => html`<li class="fila" key=${x.id}>
+      <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span>
+        <span class="fila__detalle">${x.correo}${x.telefono ? ` · ${x.telefono}` : ''}</span>
+        <span class="fila__detalle">${dondeSirve(x.id).join(' · ') || 'Sin ministerio'}</span></span>
+      <span class="fila__acciones">
+        <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'pastor')} onChange=${(e) => cambiarCargo(x.id, 'pastor', e.target.checked)} /> Pastor</label>
+        <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'admin')} disabled=${x.id === d.yo.id}
+          onChange=${(e) => (!e.target.checked || confirmar(`¿Dar a ${x.nombre} control total del sistema?`)) ? cambiarCargo(x.id, 'admin', e.target.checked) : (e.target.checked = false)} /> Administrador</label>
+      </span></li>`)}</ul>
+  </div>`;
+}
+
+function LideresMinisterio({ d, m, recargar }) {
+  const [elegido, setElegido] = useState('');
+  const lideres = d.integrantes.filter((i) => i.ministerio_id === m.id && !i.area_id && i.rol === 'lider');
+  const disponibles = d.personas.filter((x) => x.estado === 'aprobado' && !lideres.some((l) => l.persona_id === x.id));
+  const nombrar = async () => {
+    if (!elegido) return;
+    const previo = d.integrantes.find((i) => i.ministerio_id === m.id && !i.area_id && i.persona_id === elegido);
+    await ejecutar(() => previo ? sb.from('integrantes').update({ rol: 'lider' }).eq('id', previo.id)
+      : sb.from('integrantes').insert({ persona_id: elegido, ministerio_id: m.id, rol: 'lider' }), `Nuevo líder de ${m.nombre}.`, recargar);
+    setElegido('');
+  };
+  return html`<li class="fila">
+    <span class="fila__datos"><span class="fila__nombre">${m.nombre}</span>
+      <span class="fila__detalle">${lideres.length ? lideres.map((l) => nombreDe(d, l.persona_id)).join(', ') : 'Sin líder'}</span></span>
+    <span class="fila__acciones">
+      ${lideres.map((l) => html`<button class="boton boton--peligro mini" key=${l.id}
+        onClick=${() => confirmar(`¿Quitar a ${nombreDe(d, l.persona_id)} como líder de ${m.nombre}?`) && ejecutar(() => sb.from('integrantes').delete().eq('id', l.id), 'Líder quitado.', recargar)}>Quitar a ${nombreDe(d, l.persona_id).split(' ')[0]}</button>`)}
+      <select aria-label=${`Nombrar líder de ${m.nombre}`} value=${elegido} onChange=${(e) => setElegido(e.target.value)}>
+        <option value="">Elegir persona…</option>${disponibles.map((x) => html`<option value=${x.id}>${x.nombre}</option>`)}</select>
+      <button class="boton boton--principal mini" disabled=${!elegido} onClick=${nombrar}>Nombrar líder</button>
+    </span></li>`;
+}
+
+function Ministerios({ d, recargar }) {
+  const [editar, setEditar] = useState(null);
+  const [f, setF] = useState({});
+  const abrir = (m) => { setEditar(m.id); setF({ nombre: m.nombre, descripcion: m.descripcion || '' }); };
+  const guardar = async (e) => {
+    e.preventDefault();
+    if (await ejecutar(() => sb.from('ministerios').update({ nombre: f.nombre.trim(), descripcion: f.descripcion.trim() || null }).eq('id', editar), 'Ministerio guardado.', recargar)) setEditar(null);
+  };
+  return html`<div class="bloque">
+    <h2>Ministerios</h2>
+    <p class="ayuda">La descripción aparece en la página pública, en la sección de ministerios.</p>
+    <ul class="filas">${d.ministerios.map((m) => html`<li class="fila" key=${m.id}>
+      ${editar === m.id ? html`<form class="formulario formulario--plano ancho-completo" onSubmit=${guardar}>
+          <${Campo} id="mi-n" etiqueta="Nombre"><input id="mi-n" required maxlength="80" value=${f.nombre} onInput=${(e) => setF({ ...f, nombre: e.target.value })} /><//>
+          <${Campo} id="mi-d" etiqueta="Descripción"><textarea id="mi-d" rows="2" maxlength="300" value=${f.descripcion} onInput=${(e) => setF({ ...f, descripcion: e.target.value })}></textarea><//>
+          <div class="acciones-form"><button class="boton boton--principal mini" type="submit">Guardar</button>
+            <button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setEditar(null)}>Cancelar</button></div></form>`
+        : html`<span class="fila__datos"><span class="fila__nombre">${m.nombre}</span><span class="fila__detalle">${m.descripcion}</span></span>
+          <button class="boton boton--borde-oscuro mini" onClick=${() => abrir(m)}>Editar</button>`}
+    </li>`)}</ul>
+  </div>`;
+}
+
+function Habilidades({ d, recargar }) {
+  const [nombre, setNombre] = useState('');
+  const [min, setMin] = useState('');
+  const crear = async (e) => {
+    e.preventDefault();
+    if (await ejecutar(() => sb.from('habilidades').insert({ nombre: nombre.trim(), ministerio_id: min || null }), 'Habilidad creada.', recargar)) setNombre('');
+  };
+  const cuantos = (id) => d.personaHab.filter((x) => x.habilidad_id === id).length;
+  return html`<div class="bloque">
+    <h2>Catálogo de habilidades</h2>
+    <form class="agregar" onSubmit=${crear}>
+      <div class="campo"><label for="hb-n">Nueva habilidad</label><input id="hb-n" maxlength="60" value=${nombre} onInput=${(e) => setNombre(e.target.value)} /></div>
+      <div class="campo"><label for="hb-m">Ministerio</label><select id="hb-m" value=${min} onChange=${(e) => setMin(e.target.value)}>
+        <option value="">General</option>${d.ministerios.map((m) => html`<option value=${m.id}>${m.nombre}</option>`)}</select></div>
+      <button class="boton boton--principal mini" type="submit" disabled=${!nombre.trim()}>Crear</button>
+    </form>
+    <ul class="filas">${d.habilidades.map((h) => html`<li class="fila" key=${h.id}>
+      <span class="fila__datos"><span class="fila__nombre">${h.nombre}</span>
+        <span class="fila__detalle">${d.ministerios.find((m) => m.id === h.ministerio_id)?.nombre || 'General'} · ${cuantos(h.id)} ${cuantos(h.id) === 1 ? 'persona' : 'personas'}</span></span>
+      <button class="boton boton--peligro mini" onClick=${() => confirmar(`¿Borrar «${h.nombre}»? Se quitará de todas las personas.`) && ejecutar(() => sb.from('habilidades').delete().eq('id', h.id), 'Borrada.', recargar)}>Borrar</button>
+    </li>`)}</ul>
+  </div>`;
+}
