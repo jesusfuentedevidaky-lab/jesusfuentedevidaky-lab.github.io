@@ -3,6 +3,7 @@ import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, M
 import { sb } from '../conexion.js';
 import { prepararTexto, adivinarTono, esChordPro, tieneAcordesEncima, tieneAcordes, TONOS } from '../acordes.js';
 import { Partitura } from '../partitura.js';
+import { CargaAutomatica } from './cancion-auto.js';
 
 const escenario = (q) => `escenario.html?${q}`;
 
@@ -151,6 +152,7 @@ function FormCancion({ d, p, cancion, cerrar, guardado }) {
   const [f, setF] = useState({
     titulo: cancion.titulo || '', autor: cancion.autor || '', tono: cancion.tono || '', letra: cancion.letra || '', enlace: cancion.enlace || '',
     bpm: cancion.bpm || '', compas: cancion.compas || '', capo: cancion.capo || 0, notas: cancion.notas || '',
+    sincronia: cancion.sincronia || null, duracion: cancion.duracion || null,
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const fuentes = enlacesCancion(f);
@@ -177,7 +179,7 @@ function FormCancion({ d, p, cancion, cerrar, guardado }) {
     const fila = {
       titulo: f.titulo.trim(), autor: f.autor.trim() || null, tono: f.tono || adivinarTono(letra) || null, letra,
       enlace: f.enlace.trim() || null, bpm: f.bpm ? +f.bpm : null, compas: f.compas || null, capo: +f.capo || 0,
-      notas: f.notas.trim() || null, editado_en: new Date().toISOString(),
+      notas: f.notas.trim() || null, sincronia: f.sincronia || null, duracion: f.duracion || null, editado_en: new Date().toISOString(),
     };
     const ok = await ejecutar(() => nueva ? sb.from('canciones').insert({ ...fila, creado_por: d.yo.id }) : sb.from('canciones').update(fila).eq('id', cancion.id),
       nueva ? 'Canción agregada.' : 'Canción guardada.');
@@ -196,6 +198,7 @@ function FormCancion({ d, p, cancion, cerrar, guardado }) {
         <${Campo} id="ca-titulo" etiqueta="Título" ancho="2 1 14rem"><input id="ca-titulo" required maxlength="150" value=${f.titulo} onInput=${set('titulo')} /><//>
         <${Campo} id="ca-autor" etiqueta="Autor o grupo" ancho="1 1 10rem"><input id="ca-autor" maxlength="120" value=${f.autor} onInput=${set('autor')} /><//>
       </div>
+      <${CargaAutomatica} f=${f} setF=${setF} />
       <div class="fila-campos">
         <${Campo} id="ca-tono" etiqueta="Tono original" ancho="1 1 7rem">
           <select id="ca-tono" value=${f.tono} onChange=${set('tono')}><option value="">Detectar</option>${TONOS.map((t) => html`<option value=${t}>${t}</option>`)}</select><//>

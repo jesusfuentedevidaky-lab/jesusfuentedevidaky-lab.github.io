@@ -1,10 +1,11 @@
 // Modo escenario de Alabanza: la canción a pantalla completa para tocar y cantar.
 // Transponer, cejilla, Nashville, solo letra, tamaño, desplazamiento automático,
 // metrónomo, mapa de secciones, lista del culto y pedal Bluetooth (flechas / Re Pág / Av Pág / espacio).
-import { html, render, useState, useEffect, useRef, useCallback } from '../vendor/preact-htm.js';
+import { html, render, useState, useEffect, useRef, useCallback, useMemo } from '../vendor/preact-htm.js';
 import { sb } from './conexion.js';
 import { Partitura, opcionesTono, mapaDeSecciones } from './partitura.js';
-import { transportarTono, adivinarTono, TONOS } from './acordes.js';
+import { transportarTono, adivinarTono, TONOS, leer } from './acordes.js';
+import { normalizar } from './audio/partitura-auto.js';
 
 const params = new URLSearchParams(location.search);
 const raiz = document.getElementById('app');
@@ -59,6 +60,27 @@ async function pantallaEncendida() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pantallaEncendida(); });
 
 // ---------- Aplicación ----------
+// Une los tiempos de la grabación (LRCLIB) con los renglones de la partitura. Si la letra
+// se editó después, se busca cada línea por su texto. Sin coincidencias suficientes, no hay seguimiento.
+function prepararSincronia(s, letra) {
+  const lineas = Array.isArray(s?.lineas) ? s.lineas.filter((x) => Array.isArray(x) && Number.isFinite(x[0]) && typeof x[1] === 'string') : [];
+  if (!lineas.length || !letra) return null;
+  const renglones = leer(letra).flatMap((sec) => sec.lineas).filter((l) => l.some((p) => p.texto.trim()))
+    .map((l) => normalizar(l.map((p) => p.texto).join('')));
+  let pos = 0, bien = 0;
+  const mapa = lineas.map(([t, texto, r]) => {
+    const n = normalizar(texto);
+    let k = Number.isInteger(r) && renglones[r] === n ? r : -1;
+    if (k < 0) { k = renglones.indexOf(n, pos); if (k < 0) k = renglones.indexOf(n); }
+    if (k >= 0) { bien++; pos = k + 1; }
+    return { t, k };
+  });
+  if (bien < lineas.length * 0.5) return null;
+  return { lineas: mapa, duracion: Math.max(+s.duracion || 0, mapa[mapa.length - 1].t + 5) };
+}
+const mmss = (x) => { const t = Math.max(0, Math.floor(x)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const suave = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
 function Escenario({ canciones, titulo, actividadId, inicio }) {
   const [n, setN] = useState(Math.min(inicio, canciones.length - 1));
   const [pref, setPref] = useState(() => leerLocal(PREF, PREF_DEF));
@@ -81,12 +103,19 @@ function Escenario({ canciones, titulo, actividadId, inicio }) {
   const [metroOn, setMetroOn] = useState(false);
   const metro = useRef(null);
   const toques = useRef([]);
+  // Seguir la grabación: base = momento (performance.now) en que la grabación estaba en 0; pausa = segundo donde quedó.
+  const sinc = useMemo(() => prepararSincronia(c.sincronia, c.letra), [c.id, c.letra, c.sincronia]);
+  const [siguiendo, setSiguiendo] = useState(false);
+  const [ahora, setAhora] = useState(-1);
+  const [segundo, setSegundo] = useState(0);
+  const tiempo = useRef({ base: 0, pausa: 0 });
 
   metro.current ??= crearMetronomo(setPulso);
 
   // Al cambiar de canción: cargar sus ajustes y volver arriba.
   useEffect(() => {
     setDesplazando(false);
+    setSiguiendo(false); setAhora(-1); setSegundo(0); tiempo.current = { base: 0, pausa: 0 };
     window.scrollTo(0, 0);
     document.title = `${c.titulo} · Escenario`;
     const u = new URL(location.href); if (actividadId) { u.searchParams.set('n', n); history.replaceState(null, '', u); }
@@ -130,6 +159,55 @@ function Escenario({ canciones, titulo, actividadId, inicio }) {
     return () => cancelAnimationFrame(id);
   }, [desplazando, ajuste.velocidad]);
 
+  // Seguir la grabación: resalta la línea que se canta y la mantiene a la vista.
+  const centrar = (k) => {
+    const el = document.querySelector(`.hoja [data-renglon="${k}"]`);
+    if (!el) return;
+    const objetivo = window.innerHeight * 0.32, arriba = el.getBoundingClientRect().top;
+    if (Math.abs(arriba - objetivo) > window.innerHeight * 0.1) window.scrollBy({ top: arriba - objetivo, behavior: suave() });
+  };
+  useEffect(() => {
+    if (!siguiendo || !sinc) return;
+    let id, ultimo = -1, ultimoSeg = -1;
+    const paso = () => {
+      const t = (performance.now() - tiempo.current.base) / 1000;
+      let k = -1;
+      for (const l of sinc.lineas) { if (l.t > t + 0.3) break; if (l.k >= 0) k = l.k; }   // 0,3 s antes, para alcanzar a leerla
+      if (k !== ultimo && k >= 0) { ultimo = k; setAhora(k); centrar(k); }
+      if (Math.floor(t) !== ultimoSeg) { ultimoSeg = Math.floor(t); setSegundo(t); }
+      if (t > sinc.duracion + 2) { tiempo.current.pausa = 0; setSiguiendo(false); return; }
+      id = requestAnimationFrame(paso);
+    };
+    id = requestAnimationFrame(paso);
+    setBarras(false);
+    return () => cancelAnimationFrame(id);
+  }, [siguiendo, sinc]);
+  const segundoActual = () => (siguiendo ? (performance.now() - tiempo.current.base) / 1000 : tiempo.current.pausa);
+  const alternarSeguir = () => {
+    if (!sinc) return;
+    if (siguiendo) { tiempo.current.pausa = segundoActual(); setSiguiendo(false); return; }
+    tiempo.current.base = performance.now() - tiempo.current.pausa * 1000;
+    setDesplazando(false);
+    setSiguiendo(true);
+  };
+  const mover = (d) => {
+    const t = Math.max(0, segundoActual() + d);
+    tiempo.current = { base: performance.now() - t * 1000, pausa: t };
+    setSegundo(t);
+  };
+  const reiniciarSeguir = () => { tiempo.current = { base: performance.now(), pausa: 0 }; setSegundo(0); setAhora(-1); window.scrollTo(0, 0); };
+  // Tocar la línea que se está cantando corrige el reloj (la repetición más cercana al tiempo actual).
+  const sincronizarEn = (el) => {
+    const r = +el.dataset.renglon, t = segundoActual();
+    let mejor = null;
+    for (const l of sinc.lineas) if (l.k === r && (mejor === null || Math.abs(l.t - t) < Math.abs(mejor - t))) mejor = l.t;
+    if (mejor === null) return false;
+    tiempo.current = { base: performance.now() - mejor * 1000, pausa: mejor };
+    setAhora(r);
+    setSegundo(mejor);
+    return true;
+  };
+
   const irA = useCallback((k) => { if (k >= 0 && k < canciones.length) setN(k); }, [canciones.length]);
   const transponer = (d) => setAjuste((a) => ({ ...a, tono: transportarTono(a.tono || tonoBase, d) }));
 
@@ -144,7 +222,10 @@ function Escenario({ canciones, titulo, actividadId, inicio }) {
       const alFinal = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
       const alInicio = window.scrollY <= 4;
       switch (e.key) {
-        case ' ': e.preventDefault(); setDesplazando((x) => !x); break;
+        case ' ': e.preventDefault(); if (siguiendo) alternarSeguir(); else setDesplazando((x) => !x); break;
+        case 's': case 'S': alternarSeguir(); break;
+        case '[': mover(-0.5); break;
+        case ']': mover(0.5); break;
         case 'PageDown': case 'ArrowDown':
           e.preventDefault();
           if (alFinal) irA(n + 1); else window.scrollBy({ top: alto, behavior: 'smooth' });
@@ -188,9 +269,14 @@ function Escenario({ canciones, titulo, actividadId, inicio }) {
       ${mapa.map((s) => html`<button class=${`mapa__parte mapa__parte--${s.tipo || 'normal'}`} onClick=${() => document.getElementById(`seccion-${s.i}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>${s.nombre}</button>`)}
     </nav>`}
 
-    <main class=${`hoja${pref.columnas ? ' hoja--columnas' : ''}`} onClick=${(e) => { if (!e.target.closest('button, a')) setBarras((b) => !b); }}>
+    <main class=${`hoja${pref.columnas ? ' hoja--columnas' : ''}`} onClick=${(e) => {
+      if (e.target.closest('button, a')) return;
+      const linea = siguiendo && sinc && e.target.closest('[data-renglon]');
+      if (linea && sincronizarEn(linea)) return;
+      setBarras((b) => !b);
+    }}>
       ${notas.length > 0 && html`<aside class="nota">${notas.map((t) => html`<p>${t}</p>`)}</aside>`}
-      <${Partitura} texto=${c.letra} tonoOriginal=${tonoBase} tonoDestino=${ajuste.tono} capo=${ajuste.capo} nashville=${pref.nashville} acordes=${pref.acordes} />
+      <${Partitura} texto=${c.letra} tonoOriginal=${tonoBase} tonoDestino=${ajuste.tono} capo=${ajuste.capo} nashville=${pref.nashville} acordes=${pref.acordes} ahora=${sinc ? ahora : -1} />
       ${!c.letra && html`<p class="ayuda-vacia">Pega la letra con acordes en el panel: Alabanza → Canciones → «${c.titulo}» → Editar.</p>`}
       ${n < canciones.length - 1 && html`<button class="siguiente" onClick=${() => irA(n + 1)}>Siguiente: <strong>${canciones[n + 1].cancion.titulo}</strong> ›</button>`}
     </main>
@@ -206,11 +292,17 @@ function Escenario({ canciones, titulo, actividadId, inicio }) {
         <button onClick=${() => transponer(1)} aria-label="Subir medio tono">+</button>
       </div>
       <div class="grupo" role="group" aria-label="Desplazamiento automático">
-        <button class=${desplazando ? 'activo' : ''} onClick=${() => setDesplazando((x) => !x)} aria-pressed=${desplazando}>${desplazando ? '❚❚' : '▶'}<span class="txt"> Desplazar</span></button>
+        <button class=${desplazando ? 'activo' : ''} onClick=${() => { if (siguiendo) alternarSeguir(); setDesplazando((x) => !x); }} aria-pressed=${desplazando}>${desplazando ? '❚❚' : '▶'}<span class="txt"> Desplazar</span></button>
         <button onClick=${() => setAjuste((a) => ({ ...a, velocidad: Math.max(1, a.velocidad - 1) }))} aria-label="Más lento">−</button>
         <span class="valor" aria-label="Velocidad">${ajuste.velocidad}</span>
         <button onClick=${() => setAjuste((a) => ({ ...a, velocidad: Math.min(15, a.velocidad + 1) }))} aria-label="Más rápido">+</button>
       </div>
+      ${sinc && html`<div class="grupo" role="group" aria-label="Seguir la grabación">
+        <button class=${siguiendo ? 'activo' : ''} onClick=${alternarSeguir} aria-pressed=${siguiendo} title="Dale play a la grabación y toca aquí al mismo tiempo">${siguiendo ? '❚❚' : '♪'}<span class="txt"> Seguir</span></button>
+        <button onClick=${() => mover(-0.5)} aria-label="Atrasar medio segundo">−</button>
+        <span class="valor valor--reloj" aria-label="Segundo de la grabación">${mmss(segundo)}</span>
+        <button onClick=${() => mover(0.5)} aria-label="Adelantar medio segundo">+</button>
+      </div>`}
       <div class="grupo" role="group" aria-label="Metrónomo">
         <button class=${metroOn ? 'activo' : ''} onClick=${alternarMetronomo} aria-pressed=${metroOn}>
           <span class=${`luz${pulso === 0 ? ' luz--acento' : pulso > 0 ? ' luz--pulso' : ''}`} aria-hidden="true"></span>${bpm || 72}<span class="txt"> BPM</span></button>
@@ -232,13 +324,15 @@ function Escenario({ canciones, titulo, actividadId, inicio }) {
         </select></div>
       <div class="ajustes__fila"><span>Tempo</span>
         <span class="grupo"><button onClick=${() => setAjuste((a) => ({ ...a, bpm: Math.max(30, (a.bpm || bpm || 72) - 1) }))}>−</button><span class="valor">${bpm || 72}</span><button onClick=${() => setAjuste((a) => ({ ...a, bpm: Math.min(300, (a.bpm || bpm || 72) + 1) }))}>+</button></span></div>
+      ${sinc && html`<div class="ajustes__fila"><span>Seguir la grabación<small>Dale play a la grabación y toca ♪ al mismo tiempo. Si se adelanta o se atrasa, toca la línea que se está cantando o usa − y +.</small></span>
+        <button class="ancho ancho--corto" onClick=${reiniciarSeguir}>Empezar de cero</button></div>`}
       <label class="ajustes__fila"><span>Tema</span>
         <select value=${pref.tema} onChange=${(e) => set('tema', e.target.value)}><option value="oscuro">Oscuro (escenario)</option><option value="claro">Claro</option><option value="sepia">Sepia</option></select></label>
       <div class="ajustes__fila">
         <button class="ancho" onClick=${pantallaCompleta}>Pantalla completa</button>
         <button class="ancho" onClick=${() => { localStorage.removeItem(claveCancion); setAjuste({ tono: item.tono || tonoBase, capo: c.capo || 0, velocidad: 4, bpm: c.bpm || 0 }); }}>Volver al tono original</button>
       </div>
-      <p class="ajustes__teclas">Pedal o teclado: espacio = desplazar · ↓ / Av Pág = bajar (al final, siguiente canción) · ↑ / Re Pág = subir · ← → = canción anterior o siguiente · + − = tono · M = metrónomo</p>
+      <p class="ajustes__teclas">Pedal o teclado: espacio = desplazar · ↓ / Av Pág = bajar (al final, siguiente canción) · ↑ / Re Pág = subir · ← → = canción anterior o siguiente · + − = tono · M = metrónomo${sinc ? ' · S = seguir la grabación · [ ] = atrasar o adelantar' : ''}</p>
     </div>`}
   `;
 }

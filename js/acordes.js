@@ -50,6 +50,12 @@ function esLineaDeAcordes(linea) {
 
 const SECCION_RE = /^\s*\[?\s*((?:intro(?:ducci[oó]n)?|verso|verses?|estrofa|pre-?coro|pre-?chorus|pr[eé]-?refr[aã]o|coro|estribillo|refr[aã]o|chorus|bridge|puente|ponte|interludio|interlude|instrumental|solo|final|outro|tag|vamp|parte|primera parte|segunda parte|tercera parte|primeira parte|segunda|terceira parte|precoro|post-?coro|espont[aá]neo|declaraci[oó]n)(?:\s*\d+)?(?:\s*\(?\s*x?\d+x?\s*\)?)?)\s*\]?\s*:?\s*(.*)$/i;
 
+// ¿La línea es solo un encabezado («Coro», «[Verso 2]», «Puente:»)?
+export function pareceEncabezado(l) {
+  const sec = l.match(SECCION_RE);
+  return !!sec && sec[2] === '' && !/\[[A-G]/.test(l);
+}
+
 function nombreSeccion(n) {
   const t = n.trim().replace(/\s+/g, ' ');
   return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
@@ -171,30 +177,40 @@ export function adivinarTono(texto) {
 // Devuelve secciones: [{ nombre, tipo, lineas: [[{ acorde, texto }]] }]
 export function leer(texto) {
   const secciones = [];
-  let actual = null;
-  const nueva = (nombre = '') => { actual = { nombre, tipo: tipoDeSeccion(nombre), lineas: [] }; secciones.push(actual); };
+  let actual = null, entorno = false;
+  const cerrar = () => { while (actual && actual.lineas.length && esVacia(actual.lineas[actual.lineas.length - 1])) actual.lineas.pop(); };
+  const nueva = (nombre = '') => { cerrar(); actual = { nombre, tipo: tipoDeSeccion(nombre), lineas: [] }; secciones.push(actual); };
   for (const crudo of (texto || '').replace(/\r/g, '').split('\n')) {
     const l = crudo.replace(/\s+$/, '');
     const dir = l.match(/^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i);
     if (dir) {
       const [, d, v = ''] = dir;
       const k = d.toLowerCase();
-      if (['comment', 'c', 'comment_italic', 'ci', 'comment_box', 'cb', 'section', 'seccion'].includes(k)) nueva(v);
-      else if (['start_of_chorus', 'soc'].includes(k)) nueva(v || 'Coro');
-      else if (['start_of_verse', 'sov'].includes(k)) nueva(v || 'Verso');
-      else if (['start_of_bridge', 'sob'].includes(k)) nueva(v || 'Puente');
-      else if (['end_of_chorus', 'eoc', 'end_of_verse', 'eov', 'end_of_bridge', 'eob'].includes(k)) actual = null;
+      const inicio = k.match(/^start_of_(\w+)$/) || (['soc', 'sov', 'sob'].includes(k) && [k, { soc: 'chorus', sov: 'verse', sob: 'bridge' }[k]]);
+      if (['comment', 'c', 'comment_italic', 'ci', 'comment_box', 'cb', 'section', 'seccion'].includes(k)) { nueva(v); entorno = false; }
+      else if (inicio) {
+        const porDefecto = { chorus: 'Coro', verse: 'Verso', bridge: 'Puente', intro: 'Intro', outro: 'Final' }[inicio[1]] || '';
+        nueva(v || porDefecto);
+        entorno = true;
+      } else if (/^end_of_\w+$/.test(k) || ['eoc', 'eov', 'eob'].includes(k)) { cerrar(); actual = null; entorno = false; }
       continue;
     }
-    if (!l.trim()) { if (actual && actual.lineas.length) actual = null; continue; }
+    if (!l.trim()) {
+      // Dentro de un entorno la línea en blanco solo separa estrofas de la misma parte.
+      if (entorno && actual) { if (actual.lineas.length && !esVacia(actual.lineas[actual.lineas.length - 1])) actual.lineas.push([{ acorde: null, texto: '' }]); }
+      else if (actual && actual.lineas.length) actual = null;
+      continue;
+    }
     // Letra sin acordes con encabezado al estilo «Coro:» o «[Coro]»
     const sec = l.match(SECCION_RE);
-    if (sec && sec[2] === '' && !/\[[A-G]/.test(l)) { nueva(nombreSeccion(sec[1])); continue; }
+    if (sec && sec[2] === '' && !/\[[A-G]/.test(l)) { nueva(nombreSeccion(sec[1])); entorno = false; continue; }
     if (!actual) nueva('');
     actual.lineas.push(partirLinea(l));
   }
+  cerrar();
   return secciones.filter((s) => s.lineas.length || s.nombre);
 }
+const esVacia = (linea) => linea.every((p) => p.acorde === null && !p.texto.trim());
 
 function partirLinea(l) {
   const partes = [];
@@ -216,14 +232,17 @@ export function tipoDeSeccion(nombre) {
   if (/coro|estribillo|refr|chorus/.test(n)) return 'coro';
   if (/puente|bridge|ponte/.test(n)) return 'puente';
   if (/intro|interlud|instrument|solo|final|outro|tag|vamp/.test(n)) return 'instrumental';
+  if (/espont|ministr|declara|exhorta/.test(n)) return 'libre';
   if (/verso|estrofa|verse|parte/.test(n)) return 'verso';
   return n ? 'otro' : '';
 }
 
 // Solo la letra (para la proyección): sin acordes, sin directivas, estrofas separadas por línea en blanco.
 export function soloLetra(texto) {
-  return leer(texto).map((s) => s.lineas.map((l) => l.map((p) => p.texto).join('').replace(/\s{2,}/g, ' ').trim())
-    .filter(Boolean).join('\n')).filter(Boolean).join('\n\n');
+  return leer(texto).map((s) => s.lineas.map((l) => {
+    const t = l.map((p) => p.texto).join('').replace(/\s{2,}/g, ' ').trim();
+    return t || (l.some((p) => p.acorde) ? null : '');
+  }).filter((x) => x !== null).join('\n').replace(/\n{2,}/g, '\n\n').trim()).filter(Boolean).join('\n\n');
 }
 
 export const tieneAcordes = (texto) => /\[[^\]]+\]/.test(texto || '');

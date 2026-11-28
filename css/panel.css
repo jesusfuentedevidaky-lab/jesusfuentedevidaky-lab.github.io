@@ -529,7 +529,7 @@
 .vista-partitura { --acorde: var(--fuente); --c: var(--gris); font-size: 1.05rem; line-height: 1.35; margin-top: 1rem; }
 .vista-partitura .seccion { margin: 0 0 1.1em; padding-left: .8em; border-left: 3px solid var(--c); break-inside: avoid; }
 .vista-partitura .seccion--verso { --c: #2563c9; } .vista-partitura .seccion--coro { --c: #a86b00; background: #fff8e8; border-radius: 0 8px 8px 0; padding-block: .25em; }
-.vista-partitura .seccion--precoro { --c: #0f7c6c; } .vista-partitura .seccion--puente { --c: #7246c4; } .vista-partitura .seccion--instrumental { --c: #5b6875; }
+.vista-partitura .seccion--precoro { --c: #0f7c6c; } .vista-partitura .seccion--puente { --c: #7246c4; } .vista-partitura .seccion--instrumental { --c: #5b6875; } .vista-partitura .seccion--libre { --c: #b0406a; }
 .vista-partitura .seccion--normal { border-left-color: transparent; }
 .vista-partitura .seccion__nombre { margin: 0 0 .3em; font-size: .75em; font-weight: 800; color: var(--c); }
 .vista-partitura .linea { white-space: pre-wrap; min-height: 1.35em; }
@@ -539,3 +539,44 @@
 .vista-partitura .acorde { color: var(--acorde); font-weight: 800; font-size: .88em; line-height: 1.15; }
 .vista-partitura .linea--acordes { display: flex; flex-wrap: wrap; gap: .3em 1em; }
 .vista-partitura .partitura__vacia { color: var(--gris); }
+
+/* ---------- Canciones: cargar sola (letra, tono, tempo y acordes) ---------- */
+.carga-auto { display: grid; gap: .75rem; min-width: 0; background: #fff; border: 1px solid var(--linea); border-left: 4px solid var(--fuente); border-radius: 0 12px 12px 0; padding: .85rem 1rem; }
+.carga-auto__cabeza { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; }
+.carga-auto__cabeza > div { display: grid; gap: .15rem; flex: 1 1 18rem; }
+.carga-auto__cabeza span { color: var(--gris); font-size: .9rem; }
+.carga-auto__version { display: grid; gap: .3rem; font-weight: 600; font-size: .92rem; min-width: 0; }
+.carga-auto__version select { width: 100%; min-width: 0; padding: .35rem .5rem; border-radius: 8px; border: 1px solid var(--linea); font-weight: 400; text-overflow: ellipsis; }
+.auto-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.auto-paso { display: grid; grid-template-columns: 1.15rem 1fr; column-gap: .55rem; align-items: start; }
+.auto-paso::before { content: ''; grid-row: span 2; width: 1.15rem; height: 1.15rem; margin-top: .1rem; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--linea);
+  display: grid; place-items: center; font-size: .72rem; font-weight: 800; line-height: 1; color: #fff; }
+.auto-paso--activo::before { border-color: var(--fuente); border-right-color: transparent; animation: auto-girar .8s linear infinite; }
+.auto-paso--ok::before { content: '✓'; background: #1d7a4a; border-color: #1d7a4a; }
+.auto-paso--aviso::before { content: '!'; background: #b7791f; border-color: #b7791f; }
+.auto-paso--error::before { content: '×'; background: #b3261e; border-color: #b3261e; }
+.auto-paso__detalle { grid-column: 2; color: var(--gris); font-size: .86rem; overflow-wrap: anywhere; }
+@keyframes auto-girar { to { transform: rotate(360deg); } }
+.auto-acordes { display: grid; gap: .55rem; border-top: 1px dashed var(--linea); padding-top: .75rem; }
+.auto-nota, .auto-ok { margin: 0; font-size: .92rem; }
+.auto-nota { color: var(--gris); }
+.auto-ok { color: #1d5c3a; font-weight: 600; }
+.auto-instrucciones { margin: 0; padding-left: 1.25rem; display: grid; gap: .2rem; font-size: .92rem; }
+.auto-botones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.auto-archivo { position: relative; overflow: hidden; cursor: pointer; }
+.auto-archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.auto-archivo:focus-within { outline: 3px solid var(--agua); outline-offset: 2px; }
+.auto-velocidad { font-size: .9rem; color: var(--gris); display: inline-flex; gap: .35rem; align-items: center; }
+.auto-velocidad select { padding: .3rem .4rem; border-radius: 8px; border: 1px solid var(--linea); }
+.auto-escucha { display: grid; gap: .45rem; background: #fff5f3; border-radius: 10px; padding: .65rem .85rem; }
+.auto-escucha small { color: var(--gris); }
+.auto-escucha__punto { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; background: #d93025; margin-right: .45rem; vertical-align: middle; animation: auto-latir 1.2s ease-in-out infinite; }
+@keyframes auto-latir { 50% { opacity: .35; } }
+.auto-nivel { height: .45rem; background: var(--linea); border-radius: 99px; overflow: hidden; }
+.auto-nivel > span { display: block; height: 100%; width: 0; background: #1d7a4a; transition: width .1s linear; }
+.auto-analizando { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; font-size: .92rem; }
+.auto-analizando progress { flex: 1 1 12rem; height: .6rem; }
+.auto-ajuste { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; font-size: .9rem; }
+.auto-ajuste output { min-width: 3.6rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+.auto-error { margin: 0; background: #fdecea; color: #8c1d18; border-radius: 10px; padding: .55rem .85rem; }
+@media (prefers-reduced-motion: reduce) { .auto-paso--activo::before, .auto-escucha__punto { animation: none; } }
