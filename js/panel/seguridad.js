@@ -10,32 +10,56 @@ export async function nivelSesion() {
   return data?.currentLevel || 'aal1';
 }
 
+// Un solo código QR por inscripción: si la pantalla se vuelve a dibujar o se recarga la página,
+// se reutiliza el mismo (guardado en esta pestaña) en vez de crear otro y dejar inválido el que ya se escaneó.
+const GUARDADO = 'dos-pasos-pendiente';
+let preparando = null;
+
+async function prepararFactor() {
+  const { data, error } = await sb.auth.mfa.listFactors();
+  if (error) throw error;
+  const verificado = data.totp.find((f) => f.status === 'verified');
+  if (verificado) return { factor: verificado.id };
+  const pendientes = data.all.filter((x) => x.status !== 'verified');
+  let previo = null;
+  try { previo = JSON.parse(sessionStorage.getItem(GUARDADO) || 'null'); } catch { /* nada guardado */ }
+  if (previo && pendientes.some((f) => f.id === previo.factor)) return { ...previo, nuevo: true };
+  // Quitar intentos a medias y empezar uno nuevo.
+  for (const f of pendientes) await sb.auth.mfa.unenroll({ factorId: f.id });
+  const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Administración Fuente de Vida', issuer: 'Jesús Fuente de Vida' });
+  if (r.error) throw r.error;
+  const nuevo = { factor: r.data.id, qr: r.data.totp.qr_code, secreto: r.data.totp.secret };
+  sessionStorage.setItem(GUARDADO, JSON.stringify(nuevo));
+  return { ...nuevo, nuevo: true };
+}
+
 // Pantalla obligatoria para el administrador hasta que confirme el código de su app.
 export function DosPasos({ yo, listo, salir }) {
   const [estado, setEstado] = useState({ cargando: true });   // { factor, qr, secreto }
   const [codigo, setCodigo] = useState('');
   const [enviando, setEnviando] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const { data, error } = await sb.auth.mfa.listFactors();
-      if (error) { setEstado({ error: mensajeError(error) }); return; }
-      const verificado = data.totp.find((f) => f.status === 'verified');
-      if (verificado) { setEstado({ factor: verificado.id }); return; }
-      // Quitar intentos a medias y empezar uno nuevo.
-      for (const f of data.all.filter((x) => x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
-      const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Administración Fuente de Vida', issuer: 'Jesús Fuente de Vida' });
-      if (r.error) { setEstado({ error: mensajeError(r.error) }); return; }
-      setEstado({ factor: r.data.id, qr: r.data.totp.qr_code, secreto: r.data.totp.secret, nuevo: true });
-    })();
-  }, []);
+  const cargar = () => {
+    preparando ??= prepararFactor().finally(() => { preparando = null; });
+    preparando.then(setEstado, (error) => setEstado({ error: mensajeError(error) }));
+  };
+  useEffect(cargar, []);
 
   const verificar = async (e) => {
     e.preventDefault();
     setEnviando(true);
     const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: estado.factor, code: codigo.trim() });
     setEnviando(false);
+    if (error?.code === 'mfa_factor_not_found') {
+      sessionStorage.removeItem(GUARDADO);
+      setCodigo('');
+      avisar('Ese código QR ya no es válido. Borra «Jesús Fuente de Vida» de tu app autenticadora y escanea el código nuevo que aparece ahora.');
+      setEstado({ cargando: true });
+      cargar();
+      return;
+    }
     if (error) { avisar('El código no es correcto o ya cambió. Escribe el que muestra ahora tu app.'); setCodigo(''); return; }
+    sessionStorage.removeItem(GUARDADO);
     toast('Verificación correcta.');
     listo();
   };
