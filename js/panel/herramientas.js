@@ -93,7 +93,7 @@ export const HERRAMIENTAS = {
     ],
   },
   damas: {
-    lema: 'Mujer virtuosa, ¿quién la hallará? Su estima sobrepasa a las piedras preciosas. — Proverbios 31:10',
+    lema: 'Mujer virtuosa, ¿quién la hallará? Porque su estima sobrepasa largamente a la de las piedras preciosas. — Proverbios 31:10',
     pestanas: [
       programacion('Reuniones y eventos', { tipos: ['reunion', 'evento', 'ayuno', 'culto'], nuevo: 'Programar reunión' }),
       recursos('Estudios bíblicos', ESTUDIOS),

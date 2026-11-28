@@ -43,7 +43,7 @@ export function AvisoPersona({ persona, texto, aviso }) {
 // Mensaje con todo el equipo, para pegarlo en el grupo del ministerio.
 export async function copiarParaGrupo(a, ministerio, porPuesto, nombreDe) {
   const lineas = Object.entries(porPuesto).map(([puesto, lista]) => `• ${puesto}: ${lista.map((x) => nombreDe(x.persona_id)).join(', ')}`);
-  const texto = `*${a.titulo}* (${ministerio})\n${fechaAviso(a.inicio)}${a.lugar ? ` · ${a.lugar}` : ''}\n\n${lineas.join('\n')}\n\n«Servid al Señor con alegría» — Salmo 100:2`;
+  const texto = `*${a.titulo}* (${ministerio})\n${fechaAviso(a.inicio)}${a.lugar ? ` · ${a.lugar}` : ''}\n\n${lineas.join('\n')}\n\n«Servid a Jehová con alegría» — Salmo 100:2`;
   try { await navigator.clipboard.writeText(texto); toast('Mensaje copiado. Pégalo en el grupo de WhatsApp.'); }
   catch { window.prompt('Copia este mensaje:', texto); }
 }

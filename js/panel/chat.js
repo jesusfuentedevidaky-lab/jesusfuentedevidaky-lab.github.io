@@ -120,7 +120,7 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
       ${canal.tipo === 'grupo' && html`<span class="fila__detalle">${miembros.length} ${miembros.length === 1 ? 'integrante' : 'integrantes'}</span>
         ${p.gestiona(m.id) && html`<button class="enlace" onClick=${editarGrupo}>Editar grupo</button>`}`}
     </header>
-    <p class="chat__aviso">Los pastores pueden leer esta conversación. Hablemos con amor y respeto (Efesios 4:29).</p>
+    <p class="chat__aviso">Los pastores pueden leer esta conversación. «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
     <div class="chat__mensajes" role="log" aria-live="polite">
       ${error && html`<p class="mensaje mensaje--error">${error}</p>`}
       ${!mensajes && !error && html`<${Cargando} />`}

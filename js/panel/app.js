@@ -109,7 +109,7 @@ function App({ sesion }) {
         : seccion === 'perfil' ? html`<${Perfil} d=${d} recargar=${recargar} />`
         : html`<${Inicio} d=${d} p=${p} ir=${ir} />`}
     </main>
-    <footer class="pie-panel contenedor"><p>«Servid unos a otros por amor.» — Gálatas 5:13</p></footer>
+    <footer class="pie-panel contenedor"><p>«Servíos por amor los unos a los otros.» — Gálatas 5:13</p></footer>
     <${Toast} />
     <${Confirmacion} />`;
 }

@@ -6,20 +6,20 @@ import { ListaAvisos } from './avisos.js';
 import { TIPOS } from './programacion.js';
 
 const VERSICULOS = [
-  ['Porque yo sé los pensamientos que tengo acerca de vosotros, pensamientos de paz, y no de mal, para daros el fin que esperáis.', 'Jeremías 29:11'],
+  ['Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis.', 'Jeremías 29:11'],
   ['Jesús le dijo: Yo soy el camino, y la verdad, y la vida; nadie viene al Padre, sino por mí.', 'Juan 14:6'],
-  ['El que bebiere del agua que yo le daré, no tendrá sed jamás.', 'Juan 4:14'],
+  ['El que bebiere del agua que yo le daré, no tendrá sed jamás; sino que el agua que yo le daré será en él una fuente de agua que salte para vida eterna.', 'Juan 4:14'],
   ['Todo lo puedo en Cristo que me fortalece.', 'Filipenses 4:13'],
   ['Mas buscad primeramente el reino de Dios y su justicia, y todas estas cosas os serán añadidas.', 'Mateo 6:33'],
   ['Jehová es mi pastor; nada me faltará.', 'Salmo 23:1'],
   ['Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar.', 'Mateo 11:28'],
   ['Y sabemos que a los que aman a Dios, todas las cosas les ayudan a bien.', 'Romanos 8:28'],
   ['Fíate de Jehová de todo tu corazón, y no te apoyes en tu propia prudencia.', 'Proverbios 3:5'],
-  ['Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito.', 'Juan 3:16'],
+  ['Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna.', 'Juan 3:16'],
   ['El ladrón no viene sino para hurtar y matar y destruir; yo he venido para que tengan vida, y para que la tengan en abundancia.', 'Juan 10:10'],
   ['Servid a Jehová con alegría; venid ante su presencia con regocijo.', 'Salmo 100:2'],
-  ['Mirad cuán bueno y cuán delicioso es habitar los hermanos juntos en armonía.', 'Salmo 133:1'],
-  ['Así alumbre vuestra luz delante de los hombres, para que vean vuestras buenas obras, y glorifiquen a vuestro Padre.', 'Mateo 5:16'],
+  ['¡Mirad cuán bueno y cuán delicioso es habitar los hermanos juntos en armonía!', 'Salmo 133:1'],
+  ['Así alumbre vuestra luz delante de los hombres, para que vean vuestras buenas obras, y glorifiquen a vuestro Padre que está en los cielos.', 'Mateo 5:16'],
 ];
 
 export function Inicio({ d, p, ir }) {
