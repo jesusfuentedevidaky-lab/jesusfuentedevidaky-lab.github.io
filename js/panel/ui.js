@@ -107,12 +107,13 @@ export function Subpestanas({ actual, cambiar, pestanas }) {
 
 // Ventana modal sencilla.
 export function Modal({ titulo, cerrar, children }) {
-  const ref = useRef();
+  const ref = useRef(), cierre = useRef(cerrar);
+  cierre.current = cerrar;
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
     // Escape cierra solo la ventana de arriba (el navegador manda «cancel» a esa).
-    const cancelar = (e) => { e.preventDefault(); cerrar(); };
+    const cancelar = (e) => { e.preventDefault(); cierre.current(); };
     d?.addEventListener('cancel', cancelar);
     return () => d?.removeEventListener('cancel', cancelar);
   }, []);

@@ -578,5 +578,11 @@
 .auto-analizando progress { flex: 1 1 12rem; height: .6rem; }
 .auto-ajuste { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; font-size: .9rem; }
 .auto-ajuste output { min-width: 3.6rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+.auto-marcar, .auto-marcar-caja { display: grid; gap: .5rem; }
+.auto-marcar-caja audio { width: 100%; }
+.auto-marcar p { margin: 0; overflow-wrap: anywhere; }
+.auto-marcar__linea { font-size: 1.2rem; font-weight: 700; }
+.auto-marcar__sig { color: var(--gris); font-size: .9rem; }
+.auto-marcar__ahora { font-size: 1.15rem; padding: .7rem 2.2rem; }
 .auto-error { margin: 0; background: #fdecea; color: #8c1d18; border-radius: 10px; padding: .55rem .85rem; }
 @media (prefers-reduced-motion: reduce) { .auto-paso--activo::before, .auto-escucha__punto { animation: none; } }

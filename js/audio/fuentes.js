@@ -16,6 +16,15 @@ export function parecido(a, b) {
   return (2 * c) / (A.size + B.size);
 }
 
+// ¿Es el mismo grupo o cantante que escribió la persona? (vacío = cualquiera)
+export function mismoGrupo(a, b) {
+  const nb = normalizar(b);
+  if (!nb) return true;
+  const na = normalizar(a);
+  if (!na) return false;
+  return na.includes(nb) || nb.includes(na) || parecido(a, b) >= 0.5;
+}
+
 async function pedirJSON(url, senal) {
   let r;
   try { r = await fetch(url, { signal: senal, headers: { Accept: 'application/json' } }); }
@@ -36,7 +45,7 @@ export async function buscarLetras({ titulo, artista }, senal) {
     .filter((r) => !r.instrumental && (r.syncedLyrics || r.plainLyrics))
     .map((r) => ({
       id: r.id, titulo: r.trackName, artista: r.artistName, album: r.albumName || '', duracion: Math.round(r.duration || 0),
-      sincronizada: r.syncedLyrics || '', simple: r.plainLyrics || '',
+      sincronizada: r.syncedLyrics || '', simple: r.plainLyrics || '', otroGrupo: !mismoGrupo(r.artistName, artista),
       puntos: 2 * parecido(titulo, r.trackName) + (artista ? parecido(artista, r.artistName) : 0.5) + (r.syncedLyrics ? 0.6 : 0),
     }))
     .filter((r) => r.puntos >= 1.2)
@@ -68,10 +77,10 @@ export async function buscarMuestras({ titulo, artista }, senal) {
 }
 
 // Las muestras más útiles para una versión: primero la misma grabación (misma duración).
-export function mejoresMuestras(muestras, duracion = 0) {
+export function mejoresMuestras(muestras, duracion = 0, artista = '') {
   return muestras.map((m) => {
     const dif = duracion && m.duracion ? Math.abs(m.duracion - duracion) : 99;
-    return { ...m, misma: dif <= 3, puntos: m.parecido + (dif <= 3 ? 1.5 : dif <= 12 ? 0.5 : 0) + (m.fuente === 'Deezer' ? 0.05 : 0) - m.orden * 0.02 };
+    return { ...m, misma: dif <= 3, puntos: m.parecido + (dif <= 3 ? 1.5 : dif <= 12 ? 0.5 : 0) + (m.fuente === 'Deezer' ? 0.05 : 0) - m.orden * 0.02 + (mismoGrupo(m.artista, artista) ? 2 : 0) };
   }).sort((a, b) => b.puntos - a.puntos);
 }
 

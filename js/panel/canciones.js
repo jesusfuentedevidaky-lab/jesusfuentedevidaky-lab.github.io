@@ -1,5 +1,5 @@
 // Repertorio de Alabanza: canciones con letra y acordes (ChordPro), listas de cada culto y modo escenario.
-import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, cuando, confirmar, toast } from './ui.js';
+import { html, useState, useRef, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, cuando, confirmar, toast } from './ui.js';
 import { sb } from '../conexion.js';
 import { prepararTexto, adivinarTono, esChordPro, tieneAcordesEncima, tieneAcordes, TONOS } from '../acordes.js';
 import { Partitura } from '../partitura.js';
@@ -156,6 +156,11 @@ function FormCancion({ d, p, cancion, cerrar, guardado }) {
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const fuentes = enlacesCancion(f);
+  const inicial = useRef(JSON.stringify(f));
+  const cerrarSeguro = async () => {
+    if (JSON.stringify(f) !== inicial.current && !(await confirmar('Hay cambios sin guardar. ¿Cerrar sin guardar?', { si: 'Cerrar sin guardar' }))) return;
+    cerrar();
+  };
 
   // Al pegar desde Cifra Club o letras.com (acordes encima de la letra), se convierte solo.
   const alPegar = (e) => {
@@ -192,7 +197,7 @@ function FormCancion({ d, p, cancion, cerrar, guardado }) {
   };
   const sinConvertir = !esChordPro(f.letra) && tieneAcordesEncima(f.letra);
 
-  return html`<${Modal} titulo=${nueva ? 'Nueva canción' : 'Editar canción'} cerrar=${cerrar}>
+  return html`<${Modal} titulo=${nueva ? 'Nueva canción' : 'Editar canción'} cerrar=${cerrarSeguro}>
     <form class="formulario formulario--plano form-cancion" onSubmit=${guardar}>
       <div class="fila-campos">
         <${Campo} id="ca-titulo" etiqueta="Título" ancho="2 1 14rem"><input id="ca-titulo" required maxlength="150" value=${f.titulo} onInput=${set('titulo')} /><//>
@@ -230,7 +235,7 @@ function FormCancion({ d, p, cancion, cerrar, guardado }) {
       <${Campo} id="ca-enlace" etiqueta="Enlace de referencia (YouTube, Spotify…)"><input id="ca-enlace" type="url" maxlength="500" value=${f.enlace} onInput=${set('enlace')} /><//>
       <div class="acciones-form">
         <button class="boton boton--principal" type="submit">${nueva ? 'Agregar' : 'Guardar'}</button>
-        <button class="boton boton--borde-oscuro" type="button" onClick=${cerrar}>Cancelar</button>
+        <button class="boton boton--borde-oscuro" type="button" onClick=${cerrarSeguro}>Cancelar</button>
         ${!nueva && p.admin || (!nueva && p.gestiona(p.clave('alabanza'))) ? html`<button class="boton boton--peligro" type="button" onClick=${borrar}>Borrar</button>` : ''}
       </div>
     </form>

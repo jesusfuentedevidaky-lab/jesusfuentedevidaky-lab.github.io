@@ -234,7 +234,18 @@ export function armarPartitura({ sincronizada, simple = '', duracion = 0, analis
   const sinc = leerSincronia(sincronizada);
   const tono = analisis ? nombreTono(analisis.tono) : null;
   const cantadas = sinc.map((l, i) => ({ ...l, i })).filter((l) => l.texto).map((l, n) => ({ ...l, n }));
-  if (!cantadas.length) return { texto: (simple || '').trim(), tono, partes: [], acordesPuestos: 0, renglones: [] };
+  if (!cantadas.length) {
+    // Sin tiempos: se inventan (2 s por renglón) solo para separar en partes; nunca se guardan.
+    const renglonesSimple = (simple || '').replace(/\r/g, '').split('\n');
+    if (renglonesSimple.some((l) => l.trim())) {
+      const falsa = renglonesSimple.map((l, k) => {
+        const c = k * 200;
+        return `[${String(Math.floor(c / 6000)).padStart(2, '0')}:${String((c % 6000) / 100).padStart(2, '0')}.00]${l.trim()}`;
+      }).join('\n');
+      return { ...armarPartitura({ sincronizada: falsa, simple, duracion: 0, analisis: null }), tono, sinTiempos: true, renglones: [] };
+    }
+    return { texto: (simple || '').trim(), tono, partes: [], acordesPuestos: 0, renglones: [] };
+  }
   const durTotal = Math.max(duracion || 0, cantadas[cantadas.length - 1].t + 5);
   const lista = estrofas(cantadas, sinc, simple);
   const nombres = nombrarPartes(lista);
@@ -375,7 +386,7 @@ export function armarPartitura({ sincronizada, simple = '', duracion = 0, analis
 }
 
 // Tiempos de la letra para «seguir la grabación» en el modo escenario: [segundo, texto, renglón].
-export function datosSincronia(sincronizada, { id = null, duracion = 0, renglones = [] } = {}) {
+export function datosSincronia(sincronizada, { id = null, duracion = 0, renglones = [], fuente = 'lrclib' } = {}) {
   const lineas = leerSincronia(sincronizada).filter((l) => l.texto).map((l, n) => [+l.t.toFixed(2), l.texto, renglones[n] ?? -1]);
-  return lineas.length ? { fuente: 'lrclib', id, duracion, lineas } : null;
+  return lineas.length ? { fuente, id, duracion, lineas } : null;
 }
