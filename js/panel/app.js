@@ -12,6 +12,7 @@ import { Administracion } from './admin.js';
 import { Perfil } from './perfil.js';
 import { Comunidad } from './comunidad.js';
 import { Biblia } from './biblia.js';
+import { DosPasos, nivelSesion } from './seguridad.js';
 
 const leerRuta = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 
@@ -51,12 +52,13 @@ function App({ sesion }) {
   const [error, setError] = useState(null);
   const [ruta, setRuta] = useState(leerRuta);
   const [menu, setMenu] = useState(false);
+  const [nivel, setNivel] = useState(null);       // 'aal1' | 'aal2': si la sesión pasó la verificación en dos pasos
 
   const recargar = useCallback(async () => {
     try { setD(await cargarBase(sesion.user.id)); setError(null); }
     catch (e) { setError(mensajeError(e)); }
   }, [sesion]);
-  useEffect(() => { recargar(); }, [recargar]);
+  useEffect(() => { recargar(); nivelSesion().then(setNivel); }, [recargar]);
   useEffect(() => {
     const cambio = () => { setRuta(leerRuta()); setMenu(false); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', cambio);
@@ -71,6 +73,11 @@ function App({ sesion }) {
   if (d.yo.estado !== 'aprobado') return html`<${Espera} yo=${d.yo} salir=${salir} />`;
 
   const p = calcularPermisos(d);
+  // La cuenta de administración no entra sin el segundo paso (la base de datos tampoco le da poderes sin él).
+  if (p.admin && nivel === null) return html`<p class="panel__cargando">Cargando tu panel…</p>`;
+  if (p.admin && nivel !== 'aal2') {
+    return html`<${DosPasos} yo=${d.yo} salir=${salir} listo=${async () => { setNivel(await nivelSesion()); recargar(); }} /><${Toast} />`;
+  }
   const misMinisterios = d.ministerios.filter((m) => p.pertenece(m.id));
   const otros = p.veTodo ? d.ministerios.filter((m) => !p.pertenece(m.id)) : [];
   const [seccion = 'inicio', clave, herramienta] = ruta;

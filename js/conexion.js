@@ -2,6 +2,11 @@
 // Requiere cargar antes <script src="vendor/supabase.js"></script>.
 import { SUPABASE_URL, SUPABASE_CLAVE_PUBLICA } from './config.js';
 
+// Nadie puede meter esta página dentro de otra (evita engaños de «clickjacking»).
+if (window.top !== window.self) {
+  try { window.top.location.replace(window.location.href); } catch { document.documentElement.hidden = true; }
+}
+
 export const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });

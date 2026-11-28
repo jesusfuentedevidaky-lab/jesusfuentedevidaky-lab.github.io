@@ -1,5 +1,6 @@
 // Administración: aprobar cuentas, cargos generales (pastor, administrador), líderes de ministerio,
 // datos de cada ministerio y catálogo de habilidades.
+import { Papelera } from './seguridad.js';
 import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, datosDe, Cargando, ErrorCarga } from './ui.js';
 import { telefonoWa } from './whatsapp.js';
 import { sb } from '../conexion.js';
@@ -17,7 +18,9 @@ export function Administracion({ d, p, recargar }) {
       { id: 'ministerios', texto: 'Ministerios' },
       { id: 'habilidades', texto: 'Habilidades' },
       { id: 'whatsapp', texto: 'Avisos por WhatsApp' },
+      { id: 'papelera', texto: 'Papelera' },
     ]} />
+    ${vista === 'papelera' && html`<${Papelera} d=${d} />`}
     ${vista === 'whatsapp' && html`<${AvisosWhatsapp} d=${d} />`}
     ${vista === 'cuentas' && html`<${Cuentas} d=${d} pendientes=${pendientes} recargar=${recargar} />`}
     ${vista === 'personas' && html`<${Personas} d=${d} recargar=${recargar} />`}
