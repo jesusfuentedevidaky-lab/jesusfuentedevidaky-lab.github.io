@@ -509,7 +509,33 @@
 .dos-pasos #codigo-2p { font-size: 1.6rem; letter-spacing: .35em; text-align: center; padding: .5rem; border: 1px solid var(--linea); border-radius: 10px; }
 .dos-pasos .dos-pasos__qr { border-radius: 10px; }
 
-/* Enlaces a la letra y los acordes de una canción */
-.letra-enlaces { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0; }
-.letra-enlaces__otra { font-size: .875rem; }
-.lista-canciones__letra { font-size: .875rem; margin-inline-start: .5rem; white-space: nowrap; }
+/* ---------- Canciones: vista previa con acordes y editor ---------- */
+.modal:has(.form-cancion), .modal:has(.vista-partitura) { width: min(68rem, calc(100% - 1.5rem)); }
+.fila__chips { display: flex; gap: .3rem; flex-wrap: wrap; margin-inline: .5rem; }
+.chip--tono { background: var(--noche); color: var(--luz); font-weight: 800; }
+.lista-canciones__titulo { color: inherit; text-decoration: none; font-weight: 600; }
+.lista-canciones__titulo:hover { text-decoration: underline; }
+.tono-culto { padding: .2rem .3rem; border-radius: 8px; border: 1px solid var(--linea); font-weight: 700; margin-inline: .4rem; }
+.acciones-lista { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .5rem; }
+.nota-cancion { border-left: 4px solid var(--luz); background: var(--arena); padding: .5rem .8rem; border-radius: 0 8px 8px 0; }
+.fuentes-acordes { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; font-size: .9rem; color: var(--gris); background: var(--arena); padding: .6rem .8rem; border-radius: 10px; }
+.editor-cancion { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .editor-cancion { grid-template-columns: 1fr 1fr; align-items: start; } }
+.editor-cancion__texto { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; line-height: 1.45; white-space: pre; overflow-x: auto; }
+.editor-cancion__vista { border: 1px solid var(--linea); border-radius: 12px; padding: .75rem 1rem; max-height: 34rem; overflow: auto; background: #fff; }
+.editor-cancion__etiqueta { display: block; font-size: .8rem; color: var(--gris); margin-bottom: .4rem; }
+.aviso-convertir { background: #fff6e0; border-radius: 10px; padding: .5rem .8rem; }
+
+.vista-partitura { --acorde: var(--fuente); --c: var(--gris); font-size: 1.05rem; line-height: 1.35; margin-top: 1rem; }
+.vista-partitura .seccion { margin: 0 0 1.1em; padding-left: .8em; border-left: 3px solid var(--c); break-inside: avoid; }
+.vista-partitura .seccion--verso { --c: #2563c9; } .vista-partitura .seccion--coro { --c: #a86b00; background: #fff8e8; border-radius: 0 8px 8px 0; padding-block: .25em; }
+.vista-partitura .seccion--precoro { --c: #0f7c6c; } .vista-partitura .seccion--puente { --c: #7246c4; } .vista-partitura .seccion--instrumental { --c: #5b6875; }
+.vista-partitura .seccion--normal { border-left-color: transparent; }
+.vista-partitura .seccion__nombre { margin: 0 0 .3em; font-size: .75em; font-weight: 800; color: var(--c); }
+.vista-partitura .linea { white-space: pre-wrap; min-height: 1.35em; }
+.vista-partitura .linea--con-acordes { display: flex; flex-wrap: wrap; align-items: flex-end; margin-top: .1em; }
+.vista-partitura .trozo { display: inline-flex; flex-direction: column; white-space: pre; }
+.vista-partitura .trozo .acorde { padding-right: .4em; }
+.vista-partitura .acorde { color: var(--acorde); font-weight: 800; font-size: .88em; line-height: 1.15; }
+.vista-partitura .linea--acordes { display: flex; flex-wrap: wrap; gap: .3em 1em; }
+.vista-partitura .partitura__vacia { color: var(--gris); }

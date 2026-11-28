@@ -1,6 +1,7 @@
 // Proyección de letras de la lista de canciones de un culto o ensayo.
 // Cada canción empieza con su título; luego, una estrofa (separada por línea en blanco) por pantalla.
 import { sb } from './conexion.js';
+import { soloLetra } from './acordes.js';
 
 const pantalla = document.getElementById('pantalla');
 const posicion = document.getElementById('posicion');
@@ -27,7 +28,7 @@ else {
       const c = x.cancion;
       if (!c) return;
       diapositivas.push({ cancion: n, titulo: true, texto: c.titulo, autor: c.autor, nombre: c.titulo });
-      c.letra.replace(/\r/g, '').split(/\n\s*\n/).map((e) => e.trim()).filter(Boolean)
+      soloLetra(c.letra).split(/\n\s*\n/).map((e) => e.trim()).filter(Boolean)
         .forEach((e) => diapositivas.push({ cancion: n, texto: e, nombre: c.titulo }));
       const op = document.createElement('option');
       op.value = diapositivas.findIndex((d) => d.cancion === n);
