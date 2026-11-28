@@ -41,6 +41,23 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const fondo = useRef();
+  // Borrar: el autor solo durante el primer minuto; admin, pastores y líderes del ministerio, siempre.
+  const modera = p.veTodo || p.gestiona(m.id);
+  const [, tic] = useState(0);
+  const aTiempo = (x) => Date.now() - new Date(x.creado_en).getTime() < 60000;
+  const puedeBorrar = (x) => modera || (x.persona_id === d.yo.id && aTiempo(x));
+  const hayRecientes = !modera && (mensajes || []).some((x) => x.persona_id === d.yo.id && aTiempo(x));
+  const borrarMensaje = async (x) => {
+    if (!await confirmar(modera ? '¿Borrar este mensaje?' : '¿Borrar este mensaje? Solo se puede durante el primer minuto.')) return;
+    // Si la base de datos no lo deja (pasó el minuto), no devuelve filas: avisamos en vez de fingir que se borró.
+    const r = await ejecutar(() => sb.from('mensajes').delete().eq('id', x.id).select('id'));
+    if (!r) return;
+    if (!r.length) { toast('Ya pasó el minuto: solo un líder, un pastor o el administrador puede borrar este mensaje.', false); tic((n) => n + 1); return; }
+    borrarAdjunto(x.adjunto);
+    setMensajes((l) => l.filter((y) => y.id !== x.id));
+    toast('Mensaje borrado.');
+  };
+  useEffect(() => { if (!hayRecientes) return; const t = setInterval(() => tic((n) => n + 1), 5000); return () => clearInterval(t); }, [hayRecientes]);
 
   useEffect(() => {
     let vivo = true;
@@ -119,9 +136,8 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
           ${x.adjunto_tipo === 'audio' && html`<${AudioChat} m=${x} mio=${mio} />`}
           ${x.texto && html`<span class="burbuja__texto">${x.texto}</span>`}
           <span class="burbuja__hora">${fmt.hora.format(new Date(x.creado_en))}
-            ${(mio || p.admin) && html` <button class="enlace" aria-label="Borrar mensaje"
-              onClick=${async () => await confirmar('¿Borrar este mensaje?') && ejecutar(() => sb.from('mensajes').delete().eq('id', x.id), null,
-                () => { borrarAdjunto(x.adjunto); setMensajes((l) => l.filter((y) => y.id !== x.id)); })}>Borrar</button>`}</span>
+            ${puedeBorrar(x) && html` <button class="enlace" aria-label="Borrar mensaje"
+              onClick=${() => borrarMensaje(x)}>Borrar</button>`}</span>
         </div>`;
       })}
       <div ref=${fondo}></div>
