@@ -508,3 +508,8 @@
 .dos-pasos__clave { display: block; word-break: break-all; background: var(--arena); padding: .5rem .7rem; border-radius: 8px; margin-top: .4rem; font-size: .95rem; }
 .dos-pasos #codigo-2p { font-size: 1.6rem; letter-spacing: .35em; text-align: center; padding: .5rem; border: 1px solid var(--linea); border-radius: 10px; }
 .dos-pasos .dos-pasos__qr { border-radius: 10px; }
+
+/* Enlaces a la letra y los acordes de una canción */
+.letra-enlaces { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0; }
+.letra-enlaces__otra { font-size: .875rem; }
+.lista-canciones__letra { font-size: .875rem; margin-inline-start: .5rem; white-space: nowrap; }

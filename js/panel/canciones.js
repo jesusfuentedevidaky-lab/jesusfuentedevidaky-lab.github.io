@@ -2,6 +2,27 @@
 import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, cuando, confirmar } from './ui.js';
 import { sb } from '../conexion.js';
 
+// La letra y los acordes no se copian a la página (tienen derechos de autor):
+// con el título y el autor se arma la dirección exacta en letras.com y en Cifra Club
+// (acordes con el tono, que allí mismo se puede subir o bajar).
+const slug = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/&/g, ' y ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+export function enlacesCancion(s) {
+  const buscar = (sitio) => `https://www.google.com/search?q=${encodeURIComponent(`site:${sitio} ${s.titulo} ${s.autor || ''}`)}`;
+  if (!s.autor) return { letra: buscar('letras.com'), acordes: buscar('cifraclub.com'), exacto: false };
+  const ruta = `${slug(s.autor)}/${slug(s.titulo)}/`;
+  return { letra: `https://www.letras.com/${ruta}`, acordes: `https://www.cifraclub.com/${ruta}`, buscarLetra: buscar('letras.com'), exacto: true };
+}
+export function BotonesLetra({ s, mini }) {
+  if (!s?.titulo) return null;
+  const e = enlacesCancion(s);
+  return html`<div class="letra-enlaces">
+    <a class=${`boton boton--principal${mini ? ' mini' : ''}`} href=${e.letra} target="_blank" rel="noopener">Ver letra</a>
+    <a class=${`boton boton--borde-oscuro${mini ? ' mini' : ''}`} href=${e.acordes} target="_blank" rel="noopener">Ver acordes y tono</a>
+    ${e.exacto && !mini && html`<a class="letra-enlaces__otra" href=${e.buscarLetra} target="_blank" rel="noopener">¿No abre la canción correcta? Buscarla</a>`}
+  </div>`;
+}
+
 export function Canciones({ d, p, m }) {
   const [vista, setVista] = useState('proximas');
   return html`
@@ -63,6 +84,8 @@ export function ListaCulto({ d, p, actividad }) {
     <ol class="lista-canciones">
       ${lista.map((x, i) => html`<li key=${x.id}>
         <span class="lista-canciones__titulo">${x.cancion?.titulo}${(x.tono || x.cancion?.tono) ? html` <span class="chip">${x.tono || x.cancion.tono}</span>` : ''}</span>
+        ${x.cancion && html`<a class="lista-canciones__letra" href=${enlacesCancion(x.cancion).letra} target="_blank" rel="noopener">Letra</a>
+          <a class="lista-canciones__letra" href=${enlacesCancion(x.cancion).acordes} target="_blank" rel="noopener">Acordes</a>`}
         ${puedeElegir && html`<span class="fila__acciones">
           <button class="quitar-x" aria-label="Subir" disabled=${i === 0} onClick=${() => mover(i, -1)}>↑</button>
           <button class="quitar-x" aria-label="Bajar" disabled=${i === lista.length - 1} onClick=${() => mover(i, 1)}>↓</button>
@@ -106,8 +129,9 @@ function Repositorio({ d, p }) {
     </li>`)}</ul>
     ${ver && html`<${Modal} titulo=${ver.titulo} cerrar=${() => setVer(null)}>
       <p class="fila__detalle">${ver.autor || ''}${ver.tono ? ` · Tono ${ver.tono}` : ''}</p>
+      <${BotonesLetra} s=${ver} />
       ${ver.enlace && html`<p><a href=${ver.enlace} target="_blank" rel="noopener">Escuchar referencia</a></p>`}
-      <pre class="letra">${ver.letra || 'Sin letra todavía.'}</pre>
+      ${ver.letra && html`<pre class="letra">${ver.letra}</pre>`}
       ${p.editaCanciones && html`<button class="boton boton--borde-oscuro mini" onClick=${() => { setEditar(ver); setVer(null); }}>Editar</button>`}
     <//>`}
     ${editar && html`<${FormCancion} d=${d} p=${p} cancion=${editar} cerrar=${() => setEditar(null)} guardado=${async () => { setEditar(null); await c.recargar(); }} />`}
@@ -134,10 +158,12 @@ function FormCancion({ d, p, cancion, cerrar, guardado }) {
     <form class="formulario formulario--plano" onSubmit=${guardar}>
       <${Campo} id="ca-titulo" etiqueta="Título"><input id="ca-titulo" required maxlength="150" value=${f.titulo} onInput=${set('titulo')} /><//>
       <div class="fila-campos">
-        <${Campo} id="ca-autor" etiqueta="Autor" ancho="1 1 12rem"><input id="ca-autor" maxlength="120" value=${f.autor} onInput=${set('autor')} /><//>
+        <${Campo} id="ca-autor" etiqueta="Autor o grupo" ancho="1 1 12rem"><input id="ca-autor" maxlength="120" value=${f.autor} onInput=${set('autor')} /><//>
         <${Campo} id="ca-tono" etiqueta="Tono" ancho="0 1 6rem"><input id="ca-tono" maxlength="10" placeholder="Ej.: G" value=${f.tono} onInput=${set('tono')} /><//>
       </div>
-      <${Campo} id="ca-letra" etiqueta="Letra" ayuda="Deja una línea en blanco entre estrofas: cada estrofa será una pantalla en la proyección.">
+      <p class="ayuda">Con el título y el autor, el panel abre la letra (letras.com) y los acordes con el tono (Cifra Club). Compruébalo aquí:</p>
+      <${BotonesLetra} s=${f} mini />
+      <${Campo} id="ca-letra" etiqueta="Letra propia (opcional)" ayuda="Solo para canciones de la iglesia o sin derechos de autor. Deja una línea en blanco entre estrofas.">
         <textarea id="ca-letra" rows="14" maxlength="20000" value=${f.letra} onInput=${set('letra')}></textarea><//>
       <${Campo} id="ca-enlace" etiqueta="Enlace de referencia (YouTube, Spotify…)"><input id="ca-enlace" type="url" maxlength="500" value=${f.enlace} onInput=${set('enlace')} /><//>
       <div class="acciones-form">
