@@ -1,5 +1,5 @@
 // Entrada del panel interno. Rutas con # para que cada pestaña tenga su propio enlace:
-// #inicio, #calendario, #m/<clave>/<herramienta>, #supervision, #admin, #perfil
+// #inicio, #comunidad, #biblia/<libro>/<cap>, #calendario, #m/<clave>/<herramienta>, #supervision, #admin, #perfil
 import { render } from '../../vendor/preact-htm.js';
 import { html, useState, useEffect, useCallback, Toast, Confirmacion, Subpestanas } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
@@ -10,6 +10,8 @@ import { Calendario } from './calendario.js';
 import { Supervision } from './supervision.js';
 import { Administracion } from './admin.js';
 import { Perfil } from './perfil.js';
+import { Comunidad } from './comunidad.js';
+import { Biblia } from './biblia.js';
 
 const leerRuta = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 
@@ -77,6 +79,8 @@ function App({ sesion }) {
 
   const enlaces = [
     { id: 'inicio', texto: 'Inicio' },
+    { id: 'comunidad', texto: 'Comunidad' },
+    { id: 'biblia', texto: 'Biblia' },
     { id: 'calendario', texto: 'Calendario' },
     ...misMinisterios.map((m) => ({ id: `m/${m.clave}`, texto: m.nombre })),
     ...(p.veTodo ? [{ id: 'supervision', texto: 'Supervisión' }] : []),
@@ -106,6 +110,8 @@ function App({ sesion }) {
         : seccion === 'calendario' ? html`<${Calendario} d=${d} p=${p} />`
         : seccion === 'supervision' && p.veTodo ? html`<${Supervision} d=${d} p=${p} />`
         : seccion === 'admin' && p.admin ? html`<${Administracion} d=${d} p=${p} recargar=${recargar} />`
+        : seccion === 'comunidad' ? html`<${Comunidad} d=${d} p=${p} />`
+        : seccion === 'biblia' ? html`<${Biblia} d=${d} p=${p} ruta=${ruta.slice(1)} />`
         : seccion === 'perfil' ? html`<${Perfil} d=${d} recargar=${recargar} />`
         : html`<${Inicio} d=${d} p=${p} ir=${ir} />`}
     </main>

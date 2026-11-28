@@ -42,6 +42,10 @@ export function Perfil({ d, recargar }) {
 
   return html`<section class="vista contenedor">
     <h1>Mi perfil</h1>
+    <nav class="perfil__accesos" aria-label="Para todos los miembros">
+      <a class="bloque perfil__acceso" href="#comunidad"><b>Comunidad</b><span>Publica testimonios, fotos y enlaces, y anima a los hermanos.</span></a>
+      <a class="bloque perfil__acceso" href="#biblia"><b>Biblia de estudio</b><span>Reina-Valera 1960 con subrayados, notas y plan de lectura.</span></a>
+    </nav>
     <div class="rejilla rejilla--dos">
       <div class="bloque">
         <h2>Mis datos</h2>

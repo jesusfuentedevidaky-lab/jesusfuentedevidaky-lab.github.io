@@ -90,18 +90,19 @@ export const borrarAdjunto = (ruta) => ruta && sb.storage.from(BALDE).remove([ru
 
 // ---------- Enlaces privados temporales (1 hora), con caché ----------
 const cache = new Map();
-export async function urlDe(ruta) {
-  const c = cache.get(ruta);
+export async function urlDe(ruta, balde = BALDE) {
+  const clave = `${balde}:${ruta}`;
+  const c = cache.get(clave);
   if (c && c.vence > Date.now()) return c.url;
-  const { data, error } = await sb.storage.from(BALDE).createSignedUrl(ruta, 3600);
+  const { data, error } = await sb.storage.from(balde).createSignedUrl(ruta, 3600);
   if (error) throw error;
-  cache.set(ruta, { url: data.signedUrl, vence: Date.now() + 3500 * 1000 });
+  cache.set(clave, { url: data.signedUrl, vence: Date.now() + 3500 * 1000 });
   return data.signedUrl;
 }
-function useUrl(ruta) {
+export function useUrl(ruta, balde = BALDE) {
   const [url, setUrl] = useState(null);
   const [error, setError] = useState(false);
-  useEffect(() => { let vivo = true; urlDe(ruta).then((u) => vivo && setUrl(u)).catch(() => vivo && setError(true)); return () => { vivo = false; }; }, [ruta]);
+  useEffect(() => { if (!ruta) return; let vivo = true; urlDe(ruta, balde).then((u) => vivo && setUrl(u)).catch(() => vivo && setError(true)); return () => { vivo = false; }; }, [ruta, balde]);
   return { url, error };
 }
 
