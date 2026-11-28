@@ -2,18 +2,24 @@
 import { html, useState, ejecutar, Campo } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
+import { telefonoWa } from './whatsapp.js';
 
 export function Perfil({ d, recargar }) {
-  const [f, setF] = useState({ nombre: d.yo.nombre, telefono: d.yo.telefono || '', fecha_nacimiento: d.yo.fecha_nacimiento || '' });
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const [f, setF] = useState({ nombre: d.yo.nombre, telefono: d.yo.telefono || '', fecha_nacimiento: d.yo.fecha_nacimiento || '',
+    avisos_whatsapp: !!d.yo.avisos_whatsapp });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const telOk = !f.telefono.trim() || telefonoWa(f.telefono);
   const mias = d.personaHab.filter((h) => h.persona_id === d.yo.id);
   const [nuevaHab, setNuevaHab] = useState('');
   const [clave, setClave] = useState('');
 
   const guardar = (e) => {
     e.preventDefault();
-    ejecutar(() => sb.from('personas').update({ nombre: f.nombre.trim(), telefono: f.telefono.trim() || null, fecha_nacimiento: f.fecha_nacimiento || null }).eq('id', d.yo.id),
-      'Perfil guardado.', recargar);
+    if (!telOk) return alert('Revisa el teléfono: escribe los 10 dígitos, o el número completo con código de país si no es de Estados Unidos.');
+    if (f.avisos_whatsapp && !f.telefono.trim()) return alert('Para recibir avisos por WhatsApp, escribe tu teléfono.');
+    const cambios = { nombre: f.nombre.trim(), telefono: f.telefono.trim() || null, fecha_nacimiento: f.fecha_nacimiento || null };
+    if ('avisos_whatsapp' in d.yo) cambios.avisos_whatsapp = f.avisos_whatsapp;
+    ejecutar(() => sb.from('personas').update(cambios).eq('id', d.yo.id), 'Perfil guardado.', recargar);
   };
   const alternar = (h) => {
     const tengo = mias.find((x) => x.habilidad_id === h.id);
@@ -41,7 +47,8 @@ export function Perfil({ d, recargar }) {
         <h2>Mis datos</h2>
         <form class="formulario formulario--plano" onSubmit=${guardar}>
           <${Campo} id="pf-nombre" etiqueta="Nombre completo"><input id="pf-nombre" required maxlength="120" value=${f.nombre} onInput=${set('nombre')} /><//>
-          <${Campo} id="pf-tel" etiqueta="Teléfono" ayuda="Lo ven tus líderes y los pastores."><input id="pf-tel" type="tel" maxlength="30" value=${f.telefono} onInput=${set('telefono')} /><//>
+          <${Campo} id="pf-tel" etiqueta="Teléfono" ayuda=${telOk ? 'Lo ven tus líderes y los pastores. Si no es de EE. UU., ponlo con código de país.' : 'Faltan dígitos: escribe los 10 números (ej.: 502 555 1234).'}><input id="pf-tel" type="tel" maxlength="30" autocomplete="tel" placeholder="502 555 1234" value=${f.telefono} onInput=${set('telefono')} aria-invalid=${!telOk} /><//>
+          <label class="casilla"><input type="checkbox" checked=${f.avisos_whatsapp} onChange=${set('avisos_whatsapp')} /> Avisarme por WhatsApp cuando me asignen a un ensayo, culto o turno, o si cambia o se cancela</label>
           <${Campo} id="pf-nac" etiqueta="Cumpleaños" ayuda="Para celebrarte en la iglesia."><input id="pf-nac" type="date" value=${f.fecha_nacimiento} onInput=${set('fecha_nacimiento')} /><//>
           <p class="ayuda">Correo: ${d.yo.correo}</p>
           <div class="acciones-form"><button class="boton boton--principal" type="submit">Guardar</button></div>

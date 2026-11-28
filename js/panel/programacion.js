@@ -4,6 +4,7 @@ import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, M
 import { sb } from '../conexion.js';
 import { nombreDe, personasConHabilidades } from './datos.js';
 import { ListaCulto } from './canciones.js';
+import { AvisoPersona, textoAsignado, copiarParaGrupo } from './whatsapp.js';
 
 export const TIPOS = { culto: 'Culto', ensayo: 'Ensayo', reunion: 'Reunión', clase: 'Clase', vigilia: 'Vigilia', ayuno: 'Ayuno', salida: 'Salida evangelística', evento: 'Evento', otro: 'Otro' };
 
@@ -168,6 +169,12 @@ function Puestos({ d, a, puestos, agenda, puedeEditar, recargar }) {
   const [habilidad, setHabilidad] = useState('');
   const [persona, setPersona] = useState('');
   const gente = personasConHabilidades(d);
+  const ministerio = d.ministerios.find((x) => x.id === a.ministerio_id)?.nombre || '';
+  // Avisos automáticos ya enviados (los ve el líder del ministerio).
+  const avisos = useConsulta(async () => puedeEditar
+    ? datosDe(await sb.from('notificaciones').select('persona_id,tipo,estado').eq('actividad_id', a.id).eq('tipo', 'asignado'))
+    : [], [puestos.length]);
+  const avisoDe = (pid) => (avisos.datos || []).find((n) => n.persona_id === pid && n.estado === 'enviado');
   const habDelMinisterio = d.habilidades.filter((h) => !h.ministerio_id || h.ministerio_id === a.ministerio_id);
   const candidatos = habilidad ? gente.filter((g) => g.habilidades.some((h) => h.id === habilidad)) : gente;
 
@@ -183,7 +190,8 @@ function Puestos({ d, a, puestos, agenda, puedeEditar, recargar }) {
     if (!persona || !nombrePuesto) return;
     const choques = choquesDe(persona);
     if (choques.length && !confirmar(`${nombreDe(d, persona)} ya está en «${choques[0].titulo}» a esa hora. ¿Asignarla de todas formas?`)) return;
-    const ok = await ejecutar(() => sb.from('puestos').insert({ actividad_id: a.id, puesto: nombrePuesto, persona_id: persona }), 'Asignado.', recargar);
+    const ok = await ejecutar(() => sb.from('puestos').insert({ actividad_id: a.id, puesto: nombrePuesto, persona_id: persona }),
+      'Asignado. Avísale con el botón de WhatsApp junto a su nombre.', recargar);
     if (ok) setPersona('');
   };
 
@@ -198,11 +206,15 @@ function Puestos({ d, a, puestos, agenda, puedeEditar, recargar }) {
           <span class="fila__detalle">${lista.map((x) => {
             const ch = choquesDe(x.persona_id);
             return html`<span class="persona-puesto">${nombreDe(d, x.persona_id)}${ch.length ? html` <span class="chip chip--pendiente" title=${`También en ${ch.map((c) => c.titulo).join(', ')}`}>choque de horario</span>` : ''}
+              ${puedeEditar && new Date(a.fin) > new Date() && html` <${AvisoPersona} persona=${d.personas.find((y) => y.id === x.persona_id)}
+                texto=${textoAsignado(x.puesto, a, ministerio)} aviso=${avisoDe(x.persona_id)} />`}
               ${puedeEditar && html`<button class="quitar-x" aria-label=${`Quitar a ${nombreDe(d, x.persona_id)}`}
                 onClick=${() => ejecutar(() => sb.from('puestos').delete().eq('id', x.id), 'Quitado.', recargar)}>×</button>`}</span>`;
           })}</span></span>
       </li>`)}
     </ul>
+    ${puedeEditar && puestos.length > 0 && html`<p class="acciones-equipo">
+      <button class="boton boton--borde-oscuro mini" onClick=${() => copiarParaGrupo(a, ministerio, porPuesto, (id) => nombreDe(d, id))}>Copiar equipo para el grupo de WhatsApp</button></p>`}
     ${puedeEditar && html`<form class="agregar" onSubmit=${agregar}>
       <div class="campo"><label for="pu-hab">Puesto</label>
         <select id="pu-hab" value=${habilidad} onChange=${(e) => { setHabilidad(e.target.value); setPersona(''); }}>

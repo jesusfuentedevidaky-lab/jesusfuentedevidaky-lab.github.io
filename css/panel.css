@@ -271,3 +271,15 @@
 .espera p { color: var(--gris); }
 .espera__versiculo { font-family: var(--serif); font-size: 1.05rem; }
 .toast { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%); z-index: 60; max-width: calc(100% - 2rem); box-shadow: 0 10px 30px rgba(15,34,54,.18); }
+
+/* Avisos por WhatsApp */
+.boton-wa { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .55rem; border-radius: 999px;
+  background: #e7f7ee; color: #116b3a; border: 1px solid #b6e3c8; font: 600 .78rem var(--sans); text-decoration: none; }
+.boton-wa::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: #25d366; }
+.boton-wa:hover, .boton-wa:focus-visible { background: #d4f1e0; }
+.acciones-equipo { margin: .4rem 0 .8rem; }
+.aviso-suave--fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: 1rem; }
+.tabla td .chip { white-space: nowrap; }
+.chip--peligro { background: #fdecec; color: #9b1c1c; border-color: #f3c2c2; }
+.pasos-config { display: grid; gap: .5rem; padding-left: 1.2rem; margin: .4rem 0; }
+.pasos-config pre { background: #fff; border: 1px solid var(--linea); border-radius: 8px; padding: .5rem .7rem; white-space: pre-wrap; font-size: .85rem; }

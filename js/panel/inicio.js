@@ -51,6 +51,9 @@ export function Inicio({ d, p, ir }) {
       <figure class="versiculo"><blockquote>${texto}</blockquote><figcaption>${cita}</figcaption></figure>
     </header>
     ${c.error && html`<${ErrorCarga} error=${c.error} reintentar=${c.recargar} />`}
+    ${d.yo.avisos_whatsapp === false && html`<p class="aviso-suave aviso-suave--fila">
+      <span>¿Quieres que te avisemos por WhatsApp cuando te asignen a un ensayo, culto o turno?</span>
+      <a class="boton boton--principal mini" href="#perfil">Activar avisos</a></p>`}
     <div class="rejilla rejilla--dos">
       <div class="bloque">
         <h2>Mis próximos turnos</h2>

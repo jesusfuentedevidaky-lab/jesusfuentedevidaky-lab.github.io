@@ -1,6 +1,7 @@
 // Administración: aprobar cuentas, cargos generales (pastor, administrador), líderes de ministerio,
 // datos de cada ministerio y catálogo de habilidades.
-import { html, useState, ejecutar, Subpestanas, Campo, confirmar } from './ui.js';
+import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, datosDe, Cargando, ErrorCarga } from './ui.js';
+import { telefonoWa } from './whatsapp.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
 
@@ -15,7 +16,9 @@ export function Administracion({ d, p, recargar }) {
       { id: 'lideres', texto: 'Líderes de ministerio' },
       { id: 'ministerios', texto: 'Ministerios' },
       { id: 'habilidades', texto: 'Habilidades' },
+      { id: 'whatsapp', texto: 'Avisos por WhatsApp' },
     ]} />
+    ${vista === 'whatsapp' && html`<${AvisosWhatsapp} d=${d} />`}
     ${vista === 'cuentas' && html`<${Cuentas} d=${d} pendientes=${pendientes} recargar=${recargar} />`}
     ${vista === 'personas' && html`<${Personas} d=${d} recargar=${recargar} />`}
     ${vista === 'lideres' && html`<div class="bloque"><h2>Líderes de ministerio</h2>
@@ -152,5 +155,66 @@ function Habilidades({ d, recargar }) {
         <span class="fila__detalle">${d.ministerios.find((m) => m.id === h.ministerio_id)?.nombre || 'General'} · ${cuantos(h.id)} ${cuantos(h.id) === 1 ? 'persona' : 'personas'}</span></span>
       <button class="boton boton--peligro mini" onClick=${() => confirmar(`¿Borrar «${h.nombre}»? Se quitará de todas las personas.`) && ejecutar(() => sb.from('habilidades').delete().eq('id', h.id), 'Borrada.', recargar)}>Borrar</button>
     </li>`)}</ul>
+  </div>`;
+}
+
+// Estado de los avisos por WhatsApp: quién los recibe, cuáles salieron y cómo activar el envío automático.
+const ESTADOS = { enviado: ['Enviado', 'chip--lider'], pendiente: ['Pendiente', 'chip--pendiente'], omitido: ['No enviado', ''], error: ['Error', 'chip--peligro'] };
+const TIPOS_AVISO = { asignado: 'Asignación', cambio: 'Cambio', cancelado: 'Cancelación' };
+
+function AvisosWhatsapp({ d }) {
+  const c = useConsulta(async () => {
+    const [conf, lista, resp] = await Promise.all([
+      sb.rpc('whatsapp_configurado'),
+      sb.from('notificaciones').select('*').order('creado_en', { ascending: false }).limit(40),
+      sb.rpc('respuestas_whatsapp', { limite: 40 }),
+    ]);
+    if (conf.error) throw conf.error;
+    return { configurado: conf.data, lista: datosDe(lista), respuestas: resp.data || [] };
+  });
+  if (c.error) return html`<${ErrorCarga} error=${c.error} reintentar=${c.recargar} />`;
+  if (!c.datos) return html`<${Cargando} />`;
+  const aprobados = d.personas.filter((x) => x.estado === 'aprobado');
+  const activos = aprobados.filter((x) => x.avisos_whatsapp && telefonoWa(x.telefono));
+  const sinTel = aprobados.filter((x) => !telefonoWa(x.telefono));
+  const respuestaDe = (id) => c.datos.respuestas.find((r) => r.id === id);
+
+  return html`<div class="bloque">
+    <h2>Avisos por WhatsApp</h2>
+    <p class="ayuda">Cada vez que un líder asigna a alguien a un puesto, cambia la hora o el lugar, o cancela una actividad, se prepara un aviso para las personas del equipo.</p>
+    <dl class="cifras">
+      <div><dt>Envío</dt><dd>${c.datos.configurado ? 'Automático' : 'Manual'}</dd></div>
+      <div><dt>Activaron los avisos</dt><dd>${activos.length} de ${aprobados.length}</dd></div>
+      <div><dt>Sin teléfono</dt><dd>${sinTel.length}</dd></div>
+    </dl>
+    <p class="ayuda">${c.datos.configurado ? 'WhatsApp Business está conectado: los avisos salen solos.' : 'Por ahora los líderes envían cada aviso con el botón verde «WhatsApp» que aparece junto a cada persona del equipo.'}</p>
+    ${!c.datos.configurado && html`<details class="aviso-suave">
+      <summary><b>Cómo activar el envío automático</b></summary>
+      <ol class="pasos-config">
+        <li>Crea una cuenta en Meta Business y agrega <b>WhatsApp</b> en developers.facebook.com (app de tipo «Business»). Usa un número de la iglesia que no esté abierto en la app de WhatsApp.</li>
+        <li>Crea una plantilla de categoría <b>Utilidad</b>, idioma Español, llamada <code>aviso_iglesia</code>, con este texto:
+          <pre>Hola {{1}}, {{2}}
+
+Dios te bendiga. — Jesús Fuente de Vida</pre></li>
+        <li>Cuando Meta la apruebe, en Supabase ve a <b>Project Settings → Vault</b> y guarda dos secretos: <code>whatsapp_token</code> (token permanente) y <code>whatsapp_phone_id</code> (Phone number ID).</li>
+        <li>Vuelve aquí: debe decir «Automático». Desde ese momento los avisos salen solos para quienes los activaron en «Mi perfil».</li>
+      </ol>
+      <p class="ayuda">Meta cobra unos pocos centavos por aviso después de las primeras conversaciones gratis de cada mes.</p>
+    </details>`}
+    <h3 class="subtitulo-modal">Últimos avisos</h3>
+    ${c.datos.lista.length === 0 ? html`<p class="vacio">Todavía no hay avisos. Aparecerán cuando un líder asigne a alguien a una actividad.</p>`
+      : html`<div class="tabla-envoltura"><table class="tabla">
+        <thead><tr><th>Fecha</th><th>Para</th><th>Aviso</th><th>Estado</th></tr></thead>
+        <tbody>${c.datos.lista.map((n) => {
+          const [txt, cls] = ESTADOS[n.estado] || [n.estado, ''];
+          const r = respuestaDe(n.id);
+          const fallo = r && (r.codigo < 200 || r.codigo >= 300);
+          return html`<tr key=${n.id}>
+            <td>${new Date(n.creado_en).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' })}</td>
+            <td>${nombreDe(d, n.persona_id)}</td>
+            <td><b>${TIPOS_AVISO[n.tipo]}:</b> ${n.texto}</td>
+            <td><span class=${`chip ${fallo ? 'chip--peligro' : cls}`} title=${fallo ? r.respuesta : n.detalle || ''}>${fallo ? 'Meta lo rechazó' : txt}</span>
+              ${n.detalle && !fallo ? html`<br /><small>${n.detalle}</small>` : ''}</td></tr>`;
+        })}</tbody></table></div>`}
   </div>`;
 }
