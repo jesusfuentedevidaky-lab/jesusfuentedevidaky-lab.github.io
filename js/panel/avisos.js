@@ -28,7 +28,7 @@ export function ListaAvisos({ d, p, avisos, recargar, vacio = 'No hay avisos por
     <p class="aviso__texto">${a.texto}</p>
     <p class="fila__detalle">${conMinisterio ? `${a.ministerio_id ? d.ministerios.find((x) => x.id === a.ministerio_id)?.nombre : 'Toda la iglesia'} · ` : ''}${nombreDe(d, a.creado_por)} · ${fmt.fechaHora.format(new Date(a.creado_en))}
       ${recargar && (a.creado_por === d.yo.id || p.admin) && html` <button class="enlace enlace--peligro"
-        onClick=${() => confirmar('¿Borrar este aviso?') && ejecutar(() => sb.from('avisos').delete().eq('id', a.id), 'Aviso borrado.', recargar)}>Borrar</button>`}</p>
+        onClick=${async () => await confirmar('¿Borrar este aviso?') && ejecutar(() => sb.from('avisos').delete().eq('id', a.id), 'Aviso borrado.', recargar)}>Borrar</button>`}</p>
   </li>`)}</ul>`;
 }
 

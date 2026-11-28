@@ -87,7 +87,7 @@ function FormItem({ d, p, item, cerrar, guardado }) {
     if (ok) guardado();
   };
   const borrar = async () => {
-    if (!confirmar(`¿Dar de baja «${item.nombre}» (${item.codigo})? Quedará anotado en el historial.`)) return;
+    if (!await confirmar(`¿Dar de baja «${item.nombre}» (${item.codigo})? Quedará anotado en el historial.`)) return;
     const ok = await ejecutar(() => sb.from('inventario').delete().eq('id', item.id), 'Equipo dado de baja.');
     if (ok) guardado();
   };

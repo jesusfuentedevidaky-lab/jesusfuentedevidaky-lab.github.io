@@ -123,4 +123,39 @@ export function Modal({ titulo, cerrar, children }) {
   </dialog>`;
 }
 
-export const confirmar = (texto) => window.confirm(texto);
+// Confirmación propia del panel. No usamos window.confirm porque algunos navegadores
+// (dentro de apps, en el celular o con ventanas bloqueadas) la contestan «No» sin mostrarla.
+// Uso: if (!await confirmar('¿Borrar?')) return;
+let pedir = null;
+export function confirmar(texto, { si = 'Sí, continuar', peligro = /borrar|quitar|rechazar|dar de baja|eliminar/i.test(texto) } = {}) {
+  return new Promise((resolver) => {
+    if (!pedir) { resolver(false); return; }
+    pedir({ texto, si, peligro, resolver });
+  });
+}
+export function Confirmacion() {
+  const [c, setC] = useState(null);
+  const ref = useRef();
+  pedir = (nueva) => { setC((antes) => { antes?.resolver(false); return nueva; }); };
+  useEffect(() => {
+    const d = ref.current;
+    if (!c || !d) return;
+    if (!d.open) d.showModal();
+    d.querySelector('[data-si]')?.focus();
+    const cancelar = (e) => { e.preventDefault(); responder(false); };
+    d.addEventListener('cancel', cancelar);
+    return () => d.removeEventListener('cancel', cancelar);
+  }, [c]);
+  const responder = (valor) => { c?.resolver(valor); ref.current?.open && ref.current.close(); setC(null); };
+  if (!c) return null;
+  return html`<dialog class="modal modal--confirmar" ref=${ref} aria-label="Confirmar">
+    <div class="modal__cuerpo"><p class="confirmar__texto">${c.texto}</p>
+      <div class="acciones-form">
+        <button data-si class=${`boton ${c.peligro ? 'boton--peligro' : 'boton--principal'}`} onClick=${() => responder(true)}>${c.si}</button>
+        <button class="boton boton--borde-oscuro" onClick=${() => responder(false)}>Cancelar</button>
+      </div></div>
+  </dialog>`;
+}
+
+// Avisos de validación (reemplaza alert, que algunos navegadores bloquean).
+export const avisar = (texto) => toast(texto, false);

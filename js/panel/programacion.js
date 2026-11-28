@@ -1,6 +1,6 @@
 // Programaciones de un ministerio: cultos, ensayos y reuniones, con su equipo por puesto.
 import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo,
-  cuando, fmt, aLocal, deLocal, seCruzan, confirmar } from './ui.js';
+  cuando, fmt, aLocal, deLocal, seCruzan, confirmar , avisar } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe, personasConHabilidades } from './datos.js';
 import { ListaCulto } from './canciones.js';
@@ -82,7 +82,7 @@ function FormActividad({ d, m, textos = {}, actividad, cerrar, guardado }) {
 
   const guardar = async (e) => {
     e.preventDefault();
-    if (new Date(f.fin) <= new Date(f.inicio)) return alert('La hora de fin tiene que ser después del inicio.');
+    if (new Date(f.fin) <= new Date(f.inicio)) return avisar('La hora de fin tiene que ser después del inicio.');
     const base = {
       ministerio_id: m.id, tipo: f.tipo, titulo: f.titulo.trim() || TIPOS[f.tipo], lugar: f.lugar.trim() || null,
       notas: f.notas.trim() || null, area_id: f.area_id || null, publica: f.publica,
@@ -146,7 +146,7 @@ export function DetalleActividad({ d, p, actividad: a, agenda, recargar, cerrar,
   const ministerio = d.ministerios.find((x) => x.id === a.ministerio_id);
   const puestos = agenda.puestos.filter((x) => x.actividad_id === a.id);
   const borrar = async () => {
-    if (!confirmar(`¿Borrar «${a.titulo}»? También se borrará su equipo y su lista de canciones.`)) return;
+    if (!await confirmar(`¿Borrar «${a.titulo}»? También se borrará su equipo y su lista de canciones.`)) return;
     const ok = await ejecutar(() => sb.from('actividades').delete().eq('id', a.id), 'Actividad borrada.', recargar);
     if (ok) cerrar();
   };
@@ -189,7 +189,7 @@ function Puestos({ d, a, puestos, agenda, puedeEditar, recargar }) {
     const nombrePuesto = puesto.trim() || d.habilidades.find((h) => h.id === habilidad)?.nombre;
     if (!persona || !nombrePuesto) return;
     const choques = choquesDe(persona);
-    if (choques.length && !confirmar(`${nombreDe(d, persona)} ya está en «${choques[0].titulo}» a esa hora. ¿Asignarla de todas formas?`)) return;
+    if (choques.length && !await confirmar(`${nombreDe(d, persona)} ya está en «${choques[0].titulo}» a esa hora. ¿Asignarla de todas formas?`)) return;
     const ok = await ejecutar(() => sb.from('puestos').insert({ actividad_id: a.id, puesto: nombrePuesto, persona_id: persona }),
       'Asignado. Avísale con el botón de WhatsApp junto a su nombre.', recargar);
     if (ok) setPersona('');

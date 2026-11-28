@@ -73,7 +73,7 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
     if (ok) guardado();
   };
   const borrar = async () => {
-    if (!confirmar(`¿Borrar a ${s.nombre} y toda su bitácora? Si ya se congrega, mejor márcalo como «Ya se congrega».`)) return;
+    if (!await confirmar(`¿Borrar a ${s.nombre} y toda su bitácora? Si ya se congrega, mejor márcalo como «Ya se congrega».`)) return;
     if (await ejecutar(() => sb.from('seguimientos').delete().eq('id', s.id), 'Borrado.')) guardado();
   };
   return html`<${Modal} titulo=${nuevo ? 'Agregar persona' : s.nombre} cerrar=${cerrar}>

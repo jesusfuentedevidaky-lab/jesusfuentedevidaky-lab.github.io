@@ -1,7 +1,7 @@
 // Entrada del panel interno. Rutas con # para que cada pestaña tenga su propio enlace:
 // #inicio, #calendario, #m/<clave>/<herramienta>, #supervision, #admin, #perfil
 import { render } from '../../vendor/preact-htm.js';
-import { html, useState, useEffect, useCallback, Toast, Subpestanas } from './ui.js';
+import { html, useState, useEffect, useCallback, Toast, Confirmacion, Subpestanas } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
 import { cargarBase, calcularPermisos } from './datos.js';
 import { pestanasDe, lemaDe } from './herramientas.js';
@@ -110,7 +110,8 @@ function App({ sesion }) {
         : html`<${Inicio} d=${d} p=${p} ir=${ir} />`}
     </main>
     <footer class="pie-panel contenedor"><p>«Servid unos a otros por amor.» — Gálatas 5:13</p></footer>
-    <${Toast} />`;
+    <${Toast} />
+    <${Confirmacion} />`;
 }
 
 const { data: { session } } = await sb.auth.getSession();

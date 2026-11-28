@@ -71,7 +71,7 @@ function FormRecurso({ d, p, m, r, tipos, textos, canciones, cerrar, guardado })
     if (ok) guardado();
   };
   const borrar = async () => {
-    if (!confirmar(`¿Borrar «${r.titulo}»?`)) return;
+    if (!await confirmar(`¿Borrar «${r.titulo}»?`)) return;
     if (await ejecutar(() => sb.from('recursos').delete().eq('id', r.id), 'Borrado.')) guardado();
   };
   return html`<${Modal} titulo=${nuevo ? (textos.nuevo || 'Nuevo recurso') : 'Editar'} cerrar=${cerrar}>

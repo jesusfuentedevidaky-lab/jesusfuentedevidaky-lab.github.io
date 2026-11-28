@@ -1,5 +1,5 @@
 // Mi perfil (nombre, teléfono, cumpleaños, habilidades) y la vista de habilidades del equipo para líderes.
-import { html, useState, ejecutar, Campo } from './ui.js';
+import { html, useState, ejecutar, Campo , avisar } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
 import { telefonoWa } from './whatsapp.js';
@@ -15,8 +15,8 @@ export function Perfil({ d, recargar }) {
 
   const guardar = (e) => {
     e.preventDefault();
-    if (!telOk) return alert('Revisa el teléfono: escribe los 10 dígitos, o el número completo con código de país si no es de Estados Unidos.');
-    if (f.avisos_whatsapp && !f.telefono.trim()) return alert('Para recibir avisos por WhatsApp, escribe tu teléfono.');
+    if (!telOk) return avisar('Revisa el teléfono: escribe los 10 dígitos, o el número completo con código de país si no es de Estados Unidos.');
+    if (f.avisos_whatsapp && !f.telefono.trim()) return avisar('Para recibir avisos por WhatsApp, escribe tu teléfono.');
     const cambios = { nombre: f.nombre.trim(), telefono: f.telefono.trim() || null, fecha_nacimiento: f.fecha_nacimiento || null };
     if ('avisos_whatsapp' in d.yo) cambios.avisos_whatsapp = f.avisos_whatsapp;
     ejecutar(() => sb.from('personas').update(cambios).eq('id', d.yo.id), 'Perfil guardado.', recargar);
@@ -33,7 +33,7 @@ export function Perfil({ d, recargar }) {
   };
   const cambiarClave = async (e) => {
     e.preventDefault();
-    if (clave.length < 12) return alert('La contraseña debe tener al menos 12 caracteres.');
+    if (clave.length < 12) return avisar('La contraseña debe tener al menos 12 caracteres.');
     if (await ejecutar(() => sb.auth.updateUser({ password: clave }), 'Contraseña cambiada.')) setClave('');
   };
   const esLider = d.integrantes.some((i) => i.persona_id === d.yo.id && i.rol === 'lider');
@@ -98,7 +98,7 @@ export function HabilidadesEquipo({ d, p, m, recargar }) {
     ${pendientes.length > 0 && html`<div class="aviso-suave"><h3>Por confirmar <span class="contador">${pendientes.length}</span></h3>
       <ul class="filas">${pendientes.map((x) => html`<li class="fila" key=${x.persona_id + x.habilidad_id}>
         <span class="fila__datos"><span class="fila__nombre">${nombreDe(d, x.persona_id)}</span><span class="fila__detalle">${d.habilidades.find((h) => h.id === x.habilidad_id)?.nombre}</span></span>
-        <span class="fila__acciones"><button class="boton boton--principal mini" onClick=${() => confirmar(x, true)}>Confirmar</button>
+        <span class="fila__acciones"><button class="boton boton--principal mini" onClick=${async () => await confirmar(x, true)}>Confirmar</button>
           <button class="boton boton--peligro mini" onClick=${() => ejecutar(() => sb.from('persona_habilidades').delete().match({ persona_id: x.persona_id, habilidad_id: x.habilidad_id }), null, recargar)}>No</button></span>
       </li>`)}</ul></div>`}
     ${equipo.length === 0 ? html`<p class="vacio">Agrega personas en «Equipo» para ver sus habilidades.</p>` : html`<div class="tabla-envoltura"><table class="tabla">

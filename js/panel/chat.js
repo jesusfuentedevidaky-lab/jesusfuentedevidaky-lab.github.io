@@ -3,6 +3,8 @@
 import { html, useState, useEffect, useRef, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt, confirmar } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
+import { comprimirImagen, useGrabadora, puedeGrabar, subirAdjunto, borrarAdjunto, FotoChat, AudioChat, VisorFoto, mmss } from './adjuntos.js';
+import { toast } from './ui.js';
 
 export function Chat({ d, p, m }) {
   const c = useConsulta(async () => {
@@ -54,15 +56,46 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
   }, [canal.id]);
   useEffect(() => { fondo.current?.scrollIntoView({ block: 'end' }); }, [mensajes?.length]);
 
-  const enviar = async (e) => {
-    e.preventDefault();
-    const t = texto.trim();
-    if (!t || enviando) return;
+  const [foto, setFoto] = useState(null);       // foto elegida, esperando «Enviar»
+  const [visor, setVisor] = useState(null);
+  const elegirFoto = useRef();
+  const sumar = (r) => setMensajes((lista) => lista.some((x) => x.id === r.id) ? lista : [...lista, r]);
+
+  // Sube el archivo (si hay) y guarda el mensaje. Si falla el mensaje, borra el archivo subido.
+  const mandar = async ({ t = '', adjunto = null }) => {
     setEnviando(true);
-    const r = await ejecutar(() => sb.from('mensajes').insert({ canal_id: canal.id, persona_id: d.yo.id, texto: t }).select().single());
-    setEnviando(false);
-    if (r) { setTexto(''); setMensajes((lista) => lista.some((x) => x.id === r.id) ? lista : [...lista, r]); }
+    try {
+      let extra = {};
+      if (adjunto) {
+        const ruta = await subirAdjunto({ canalId: canal.id, personaId: d.yo.id, ...adjunto });
+        extra = { adjunto: ruta, adjunto_tipo: adjunto.tipo.startsWith('image/') ? 'imagen' : 'audio',
+          duracion: adjunto.duracion ?? null, ancho: adjunto.ancho ?? null, alto: adjunto.alto ?? null };
+      }
+      const r = await ejecutar(() => sb.from('mensajes').insert({ canal_id: canal.id, persona_id: d.yo.id, texto: t, ...extra }).select().single());
+      if (r) { sumar(r); return true; }
+      if (extra.adjunto) borrarAdjunto(extra.adjunto);
+      return false;
+    } catch (err) {
+      toast(err.message?.includes('exceeded') ? 'El archivo es muy grande (máximo 12 MB).' : 'No se pudo enviar el archivo. Revisa tu conexión e inténtalo otra vez.', false);
+      return false;
+    } finally { setEnviando(false); }
   };
+
+  const enviar = async (e) => {
+    e?.preventDefault();
+    const t = texto.trim();
+    if (enviando) return;
+    if (foto) { if (await mandar({ t, adjunto: foto })) { URL.revokeObjectURL(foto.vista); setFoto(null); setTexto(''); } return; }
+    if (t && await mandar({ t })) setTexto('');
+  };
+
+  const prepararFoto = async (archivo) => {
+    if (!archivo) return;
+    try { const f = await comprimirImagen(archivo); setFoto({ ...f, vista: URL.createObjectURL(f.blob) }); }
+    catch (err) { toast(err.message, false); }
+  };
+  const grabadora = useGrabadora((audio) => mandar({ adjunto: audio }));
+  const grabando = grabadora.estado === 'grabando';
 
   let diaAnterior = '';
   return html`<section class="chat__conversacion" aria-label=${titulo}>
@@ -82,22 +115,46 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
         const mio = x.persona_id === d.yo.id;
         return html`${separador}<div class=${`burbuja ${mio ? 'burbuja--mia' : ''}`} key=${x.id}>
           ${!mio && html`<span class="burbuja__autor">${nombreDe(d, x.persona_id)}</span>`}
-          <span class="burbuja__texto">${x.texto}</span>
+          ${x.adjunto_tipo === 'imagen' && html`<${FotoChat} m=${x} abrir=${setVisor} />`}
+          ${x.adjunto_tipo === 'audio' && html`<${AudioChat} m=${x} mio=${mio} />`}
+          ${x.texto && html`<span class="burbuja__texto">${x.texto}</span>`}
           <span class="burbuja__hora">${fmt.hora.format(new Date(x.creado_en))}
             ${(mio || p.admin) && html` <button class="enlace" aria-label="Borrar mensaje"
-              onClick=${() => confirmar('¿Borrar este mensaje?') && ejecutar(() => sb.from('mensajes').delete().eq('id', x.id), null,
-                () => setMensajes((l) => l.filter((y) => y.id !== x.id)))}>Borrar</button>`}</span>
+              onClick=${async () => await confirmar('¿Borrar este mensaje?') && ejecutar(() => sb.from('mensajes').delete().eq('id', x.id), null,
+                () => { borrarAdjunto(x.adjunto); setMensajes((l) => l.filter((y) => y.id !== x.id)); })}>Borrar</button>`}</span>
         </div>`;
       })}
       <div ref=${fondo}></div>
     </div>
-    <form class="chat__escribir" onSubmit=${enviar}>
+    ${foto && html`<div class="chat__vista-foto">
+      <img src=${foto.vista} alt="Foto lista para enviar" />
+      <span>Escribe un comentario si quieres y presiona «Enviar».</span>
+      <button class="enlace" type="button" onClick=${() => { URL.revokeObjectURL(foto.vista); setFoto(null); }}>Quitar foto</button>
+    </div>`}
+    ${grabando ? html`<div class="chat__escribir chat__grabando" role="status">
+        <button class="chat__icono-boton chat__icono-boton--basura" type="button" onClick=${grabadora.cancelar} aria-label="Cancelar nota de voz"></button>
+        <span class="grabando__punto" aria-hidden="true"></span>
+        <span class="grabando__tiempo">${mmss(grabadora.segundos)}</span>
+        <span class="grabando__texto">Grabando nota de voz…</span>
+        <button class="chat__enviar" type="button" onClick=${grabadora.enviar} aria-label="Enviar nota de voz"></button>
+      </div>`
+    : html`<form class="chat__escribir" onSubmit=${enviar}
+        onDragOver=${(e) => e.preventDefault()} onDrop=${(e) => { e.preventDefault(); prepararFoto(e.dataTransfer.files[0]); }}>
+      <input ref=${elegirFoto} type="file" accept="image/*" hidden onChange=${(e) => { prepararFoto(e.target.files[0]); e.target.value = ''; }} />
+      <button class="chat__icono-boton chat__icono-boton--foto" type="button" onClick=${() => elegirFoto.current.click()}
+        aria-label="Enviar una foto" title="Enviar una foto" disabled=${enviando}></button>
       <label class="solo-lectores" for=${`msg-${canal.id}`}>Escribe un mensaje</label>
-      <textarea id=${`msg-${canal.id}`} rows="1" maxlength="4000" placeholder="Escribe un mensaje…" value=${texto}
+      <textarea id=${`msg-${canal.id}`} rows="1" maxlength="4000" placeholder=${foto ? 'Agrega un comentario…' : 'Escribe un mensaje…'} value=${texto}
         onInput=${(e) => setTexto(e.target.value)}
+        onPaste=${(e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); prepararFoto(f); } }}
         onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(e); } }}></textarea>
-      <button class="boton boton--principal mini" type="submit" disabled=${!texto.trim() || enviando}>Enviar</button>
-    </form>
+      ${texto.trim() || foto || !puedeGrabar()
+        ? html`<button class="chat__enviar" type="submit" disabled=${(!texto.trim() && !foto) || enviando} aria-label="Enviar"></button>`
+        : html`<button class="chat__enviar chat__enviar--micro" type="button" onClick=${grabadora.empezar} disabled=${enviando}
+            aria-label="Grabar nota de voz" title="Grabar nota de voz"></button>`}
+    </form>`}
+    ${enviando && html`<p class="chat__subiendo" role="status">Enviando…</p>`}
+    ${visor && html`<${VisorFoto} url=${visor} cerrar=${() => setVisor(null)} />`}
   </section>`;
 }
 
@@ -128,7 +185,7 @@ function FormGrupo({ d, m, grupo, miembros, cerrar, guardado }) {
     guardado(id);
   };
   const borrar = async () => {
-    if (!confirmar(`¿Borrar el grupo «${grupo.nombre}» y todos sus mensajes?`)) return;
+    if (!await confirmar(`¿Borrar el grupo «${grupo.nombre}» y todos sus mensajes?`)) return;
     if (await ejecutar(() => sb.from('canales').delete().eq('id', grupo.id), 'Grupo borrado.')) guardado(null);
   };
   const alternar = (id) => setElegidos(elegidos.includes(id) ? elegidos.filter((x) => x !== id) : [...elegidos, id]);

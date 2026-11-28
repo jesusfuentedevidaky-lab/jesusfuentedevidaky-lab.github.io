@@ -126,7 +126,7 @@ function FormCancion({ d, p, cancion, cerrar, guardado }) {
     if (ok) guardado();
   };
   const borrar = async () => {
-    if (!confirmar(`¿Borrar «${cancion.titulo}» del repositorio? Se quitará también de las listas de los cultos.`)) return;
+    if (!await confirmar(`¿Borrar «${cancion.titulo}» del repositorio? Se quitará también de las listas de los cultos.`)) return;
     const ok = await ejecutar(() => sb.from('canciones').delete().eq('id', cancion.id), 'Canción borrada.');
     if (ok) guardado();
   };

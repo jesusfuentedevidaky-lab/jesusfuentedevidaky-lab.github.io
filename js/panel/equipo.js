@@ -44,8 +44,8 @@ function Area({ d, p, a, esLiderM, recargar }) {
   const [editando, setEditando] = useState(false);
   const [nombre, setNombre] = useState(a.nombre);
 
-  const borrar = () => {
-    if (!confirmar(`¿Borrar el área «${a.nombre}»? Sus integrantes dejarán de estar asignados a ella y se borrará su chat.`)) return;
+  const borrar = async () => {
+    if (!await confirmar(`¿Borrar el área «${a.nombre}»? Sus integrantes dejarán de estar asignados a ella y se borrará su chat.`)) return;
     ejecutar(() => sb.from('areas').delete().eq('id', a.id), 'Área borrada.', recargar);
   };
   const renombrar = async (e) => {
@@ -82,7 +82,7 @@ export function ListaEquipo({ d, filas, puedeQuitar = () => false, recargar }) {
     <span class="fila__datos fila__nombre">${nombreDe(d, i.persona_id)}</span>
     <span class="chip ${i.rol === 'lider' ? 'chip--lider' : ''}">${i.rol === 'lider' ? 'Líder' : 'Servidor'}</span>
     ${puedeQuitar(i) && html`<button class="boton boton--peligro mini"
-      onClick=${() => confirmar(`¿Quitar a ${nombreDe(d, i.persona_id)}?`) && ejecutar(() => sb.from('integrantes').delete().eq('id', i.id), 'Persona quitada.', recargar)}>Quitar</button>`}
+      onClick=${async () => await confirmar(`¿Quitar a ${nombreDe(d, i.persona_id)}?`) && ejecutar(() => sb.from('integrantes').delete().eq('id', i.id), 'Persona quitada.', recargar)}>Quitar</button>`}
   </li>`)}</ul>`;
 }
 

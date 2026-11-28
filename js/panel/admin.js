@@ -42,7 +42,7 @@ function Cuentas({ d, pendientes, recargar }) {
           <span class="fila__detalle">${x.correo} · se registró el ${new Date(x.creado_en).toLocaleDateString('es')}</span></span>
         <span class="fila__acciones">
           <button class="boton boton--principal mini" onClick=${() => revisar(x.id, 'aprobado')}>Aprobar</button>
-          <button class="boton boton--peligro mini" onClick=${() => confirmar(`¿Rechazar la cuenta de ${x.nombre}?`) && revisar(x.id, 'rechazado')}>Rechazar</button>
+          <button class="boton boton--peligro mini" onClick=${async () => await confirmar(`¿Rechazar la cuenta de ${x.nombre}?`) && revisar(x.id, 'rechazado')}>Rechazar</button>
         </span></li>`)}</ul>`}
     ${rechazados.length > 0 && html`<h3 class="subtitulo-modal">Rechazadas</h3><ul class="filas">${rechazados.map((x) => html`<li class="fila" key=${x.id}>
       <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span><span class="fila__detalle">${x.correo}</span></span>
@@ -83,7 +83,7 @@ function Personas({ d, recargar }) {
       <span class="fila__acciones">
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'pastor')} onChange=${(e) => cambiarCargo(x.id, 'pastor', e.target.checked)} /> Pastor</label>
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'admin')} disabled=${x.id === d.yo.id}
-          onChange=${(e) => (!e.target.checked || confirmar(`¿Dar a ${x.nombre} control total del sistema?`)) ? cambiarCargo(x.id, 'admin', e.target.checked) : (e.target.checked = false)} /> Administrador</label>
+          onChange=${async (e) => { const marcar = e.target.checked; e.target.checked = !marcar; if (!marcar || await confirmar(`¿Dar a ${x.nombre} control total del sistema?`, { si: 'Sí, hacerlo administrador' })) cambiarCargo(x.id, 'admin', marcar); }} /> Administrador</label>
       </span></li>`)}</ul>
   </div>`;
 }
@@ -104,7 +104,7 @@ function LideresMinisterio({ d, m, recargar }) {
       <span class="fila__detalle">${lideres.length ? lideres.map((l) => nombreDe(d, l.persona_id)).join(', ') : 'Sin líder'}</span></span>
     <span class="fila__acciones">
       ${lideres.map((l) => html`<button class="boton boton--peligro mini" key=${l.id}
-        onClick=${() => confirmar(`¿Quitar a ${nombreDe(d, l.persona_id)} como líder de ${m.nombre}?`) && ejecutar(() => sb.from('integrantes').delete().eq('id', l.id), 'Líder quitado.', recargar)}>Quitar a ${nombreDe(d, l.persona_id).split(' ')[0]}</button>`)}
+        onClick=${async () => await confirmar(`¿Quitar a ${nombreDe(d, l.persona_id)} como líder de ${m.nombre}?`) && ejecutar(() => sb.from('integrantes').delete().eq('id', l.id), 'Líder quitado.', recargar)}>Quitar a ${nombreDe(d, l.persona_id).split(' ')[0]}</button>`)}
       <select aria-label=${`Nombrar líder de ${m.nombre}`} value=${elegido} onChange=${(e) => setElegido(e.target.value)}>
         <option value="">Elegir persona…</option>${disponibles.map((x) => html`<option value=${x.id}>${x.nombre}</option>`)}</select>
       <button class="boton boton--principal mini" disabled=${!elegido} onClick=${nombrar}>Nombrar líder</button>
@@ -153,7 +153,7 @@ function Habilidades({ d, recargar }) {
     <ul class="filas">${d.habilidades.map((h) => html`<li class="fila" key=${h.id}>
       <span class="fila__datos"><span class="fila__nombre">${h.nombre}</span>
         <span class="fila__detalle">${d.ministerios.find((m) => m.id === h.ministerio_id)?.nombre || 'General'} · ${cuantos(h.id)} ${cuantos(h.id) === 1 ? 'persona' : 'personas'}</span></span>
-      <button class="boton boton--peligro mini" onClick=${() => confirmar(`¿Borrar «${h.nombre}»? Se quitará de todas las personas.`) && ejecutar(() => sb.from('habilidades').delete().eq('id', h.id), 'Borrada.', recargar)}>Borrar</button>
+      <button class="boton boton--peligro mini" onClick=${async () => await confirmar(`¿Borrar «${h.nombre}»? Se quitará de todas las personas.`) && ejecutar(() => sb.from('habilidades').delete().eq('id', h.id), 'Borrada.', recargar)}>Borrar</button>
     </li>`)}</ul>
   </div>`;
 }
