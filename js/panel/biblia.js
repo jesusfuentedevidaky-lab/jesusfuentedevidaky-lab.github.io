@@ -48,6 +48,8 @@ const leerRuta = (ruta) => {
   const c = Math.min(Math.max(Number(cap) || 1, 1), l[2]);
   return { id, cap: c, vers: Number(vers) || null };
 };
+// La app «Biblia» (YouVersion): versión 149 = RVR1960. En el celular abre la app si está instalada.
+const enlaceApp = (id, cap, vers) => `https://www.bible.com/es/bible/149/${id}.${cap}${vers ? `.${vers}` : ''}.RVR1960`;
 const enlaceGateway = (id, cap) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(`${id === 'PSA' ? 'Salmos' : nombreLibro(id)} ${cap}`)}&version=RVR1960`;
 
 // ---------- Convertir el JSON de API.Bible en versículos ----------
@@ -181,9 +183,12 @@ function Lector({ d, pos, ir, conectada, notas, guardarNota, leidos, marcarLeido
     </div>
 
     ${!conectada ? html`<div class="lector__sin-conexion">
-        <p>La Biblia todavía no está conectada al panel. Mientras tanto puedes leer ${nom} ${pos.cap} en la Reina-Valera 1960 aquí:</p>
-        <a class="boton boton--principal" href=${enlaceGateway(pos.id, pos.cap)} target="_blank" rel="noopener">Leer ${nom} ${pos.cap} (RVR1960)</a>
-        <p class="vista__sub">Tus notas, subrayados y tu plan de lectura ya funcionan.</p></div>`
+        <p>Lee ${nom} ${pos.cap} en la Reina-Valera 1960. En el celular se abre la app «Biblia» si la tienes instalada.</p>
+        <div class="fila-botones">
+          <a class="boton boton--principal" href=${enlaceApp(pos.id, pos.cap, pos.vers)} target="_blank" rel="noopener">Leer ${nom} ${pos.cap} en la app Biblia</a>
+          <a class="boton boton--borde-oscuro" href=${enlaceGateway(pos.id, pos.cap)} target="_blank" rel="noopener">Leer en BibleGateway</a>
+        </div>
+        <p class="vista__sub">Al terminar, marca el capítulo como leído. Tus notas y tu plan de lectura se guardan aquí.</p></div>`
       : cap.cargando ? html`<${Cargando} texto="Abriendo el capítulo…" />`
       : cap.error ? html`<div class="lector__sin-conexion"><p>${cap.error}</p>
           <a class="boton boton--borde-oscuro" href=${enlaceGateway(pos.id, pos.cap)} target="_blank" rel="noopener">Leerlo en BibleGateway</a></div>`
@@ -311,22 +316,47 @@ function Plan({ leidos, ir }) {
 }
 
 // ---------- Mis notas ----------
-function MisNotas({ notas, ir }) {
+function MisNotas({ notas, ir, guardarNota }) {
   const [filtro, setFiltro] = useState('todas');
+  const [cita, setCita] = useState('');
+  const [texto, setTexto] = useState('');
+  const [color, setColor] = useState('');
+  const agregar = async (e) => {
+    e.preventDefault();
+    const c = leerCita(cita);
+    if (!c || !c.vers) { avisar('Escribe la cita con capítulo y versículo, por ejemplo «Juan 3:16».'); return; }
+    if (!texto.trim() && !color) { avisar('Escribe la nota o elige un color.'); return; }
+    if (await guardarNota({ libro: c.id, capitulo: c.cap, versiculo: c.vers, color: color || null, nota: texto.trim() || null })) {
+      toast(`Nota guardada en ${refLibro(c.id)} ${c.cap}:${c.vers}.`); setCita(''); setTexto(''); setColor('');
+    }
+  };
   const orden = (n) => LIBROS.findIndex((l) => l[0] === n.libro) * 1e6 + n.capitulo * 1e3 + n.versiculo;
   const lista = [...notas.values()].filter((n) => (filtro === 'notas' ? n.nota : filtro === 'todas' ? true : n.color === filtro)).sort((a, b) => orden(a) - orden(b));
-  return html`<div class="bloque">
+  return html`<div class="plan">
+    <form class="bloque formulario" onSubmit=${agregar}>
+      <h2>Nueva nota</h2>
+      <label for="nota-cita">Cita</label>
+      <input id="nota-cita" value=${cita} onInput=${(e) => setCita(e.target.value)} placeholder="Juan 3:16" autocomplete="off" />
+      <label for="nota-nueva">Lo que Dios te habla en este versículo</label>
+      <textarea id="nota-nueva" rows="5" maxlength="4000" value=${texto} onInput=${(e) => setTexto(e.target.value)}></textarea>
+      <fieldset class="nota__colores"><legend>Marcar con color (opcional)</legend>
+        ${[['', 'Sin color'], ...COLORES].map(([c, n]) => html`<label key=${c || 'no'}><input type="radio" name="nota-color" checked=${color === c} onChange=${() => setColor(c)} />
+          ${c ? html`<span class=${`muestra muestra--${c}`} aria-hidden="true"></span>` : ''} ${n}</label>`)}</fieldset>
+      <p class="vista__sub">Solo tú puedes ver tus notas.</p>
+      <button class="boton boton--principal">Guardar nota</button>
+    </form>
+    <div class="bloque">
     <h2>Mis notas y subrayados</h2>
     <div class="comunidad__filtro" role="group" aria-label="Filtrar">
       ${[['todas', 'Todo'], ['notas', 'Con nota'], ...COLORES].map(([id, t]) => html`<button key=${id} class=${`reaccion ${filtro === id ? 'reaccion--mia' : ''}`} aria-pressed=${filtro === id} onClick=${() => setFiltro(id)}>${t}</button>`)}
     </div>
-    ${lista.length === 0 ? html`<p class="vacio">Todavía no tienes notas aquí. En el lector, toca un versículo para subrayarlo o escribir una nota.</p>`
+    ${lista.length === 0 ? html`<p class="vacio">Todavía no tienes notas aquí. Escribe una a la izquierda con su cita.</p>`
       : html`<ul class="filas">${lista.map((n) => html`<li class="fila" key=${n.id}>
           <button class="fila__abrir" onClick=${() => ir(n.libro, n.capitulo, n.versiculo)}>
             ${n.color && html`<span class=${`muestra muestra--${n.color}`} aria-hidden="true"></span>`}
             <span class="fila__datos"><span class="fila__nombre">${refLibro(n.libro)} ${n.capitulo}:${n.versiculo}</span>
               ${n.nota && html`<span class="fila__detalle">${n.nota}</span>`}</span></button></li>`)}</ul>`}
-  </div>`;
+  </div></div>`;
 }
 
 // ---------- Conectar (solo administrador) ----------
@@ -349,11 +379,10 @@ function ConectarBiblia({ listo }) {
   };
   return html`<details class="bloque conectar-biblia">
     <summary><b>Conectar la Biblia (solo administrador)</b></summary>
-    <p>La Reina-Valera 1960 tiene derechos de autor de Sociedades Bíblicas Unidas, así que el texto se pide a API.Bible, el servicio gratuito de la American Bible Society que tiene la licencia.</p>
+    <p>La Reina-Valera 1960 tiene derechos de autor (Sociedades Bíblicas Unidas). En noviembre de 2026 no estaba en los planes gratis de API.Bible ni de YouVersion. Si la iglesia consigue la licencia en API.Bible, pega aquí la llave y el texto se mostrará dentro del panel.</p>
     <ol class="pasos-config">
-      <li>Entra a <a href="https://scripture.api.bible" target="_blank" rel="noopener">scripture.api.bible</a> y crea una cuenta gratis para la iglesia.</li>
-      <li>Crea una aplicación (por ejemplo «Panel Jesús Fuente de Vida») y copia su API key.</li>
-      <li>Si la Reina-Valera 1960 no aparece entre tus Biblias, pídela desde tu cuenta de API.Bible.</li>
+      <li>Pide la licencia de la RVR1960 para la iglesia escribiendo a support@api.bible.</li>
+      <li>Cuando la aprueben, copia la API key de tu aplicación en <a href="https://scripture.api.bible" target="_blank" rel="noopener">API.Bible</a>.</li>
       <li>Pega la llave aquí. Se guarda cifrada y nadie más la ve.</li>
     </ol>
     <form class="buscar-biblia__form" onSubmit=${guardar}>
@@ -414,7 +443,7 @@ export function Biblia({ d, p, ruta }) {
       pestanas=${[{ id: 'leer', texto: 'Leer' }, { id: 'buscar', texto: 'Buscar' }, { id: 'notas', texto: 'Mis notas' }, { id: 'plan', texto: 'Plan de lectura' }]} />
     ${conectada === null ? html`<${Cargando} />`
       : pestana === 'buscar' ? html`<${Buscar} conectada=${conectada} ir=${ir} />`
-      : pestana === 'notas' ? html`<${MisNotas} notas=${notas} ir=${ir} />`
+      : pestana === 'notas' ? html`<${MisNotas} notas=${notas} ir=${ir} guardarNota=${guardarNota} />`
       : pestana === 'plan' ? html`<${Plan} leidos=${leidos} ir=${ir} />`
       : html`<${Lector} d=${d} pos=${pos} ir=${ir} conectada=${conectada} notas=${notas} guardarNota=${guardarNota} leidos=${leidos} marcarLeido=${marcarLeido} />`}
   </section>`;
