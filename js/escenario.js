@@ -314,6 +314,9 @@ function Escenario({ canciones, titulo, actividadId, inicio }) {
 
     ${avisoVoz && html`<p class="aviso-voz" role="status">${avisoVoz}</p>`}
 
+    <button class=${`mostrar-barras${barras ? ' mostrar-barras--abierto' : ''}`} onClick=${() => setBarras((b) => !b)} aria-pressed=${barras}
+      aria-label=${barras ? 'Ocultar los controles' : 'Mostrar los controles'} title=${barras ? 'Ocultar los controles' : 'Mostrar los controles'}>${barras ? '✕' : '☰'}</button>
+
     <nav class=${`barra-inf${barras ? '' : ' oculta'}`} aria-label="Controles">
       ${canciones.length > 1 && html`<button class="icono" disabled=${n === 0} onClick=${() => irA(n - 1)} aria-label="Canción anterior">⏮</button>`}
       <div class="grupo" role="group" aria-label="Tono">

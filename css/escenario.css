@@ -108,9 +108,16 @@ a { color: var(--acorde); }
   .datos .dato:not(.dato--tono) { display: none; }
   .hoja { padding-top: 7rem; }
 }
+/* Botón fijo para mostrar u ocultar los controles: nunca se esconde (borde derecho, a media altura). */
+.mostrar-barras { position: fixed; z-index: 12; right: max(.5rem, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%);
+  width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--borde); color: var(--texto); font-size: 1.15rem; line-height: 1;
+  background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  opacity: .55; cursor: pointer; transition: opacity .2s ease; }
+.mostrar-barras:hover, .mostrar-barras:focus-visible, .mostrar-barras--abierto { opacity: 1; }
+.mostrar-barras:focus-visible { outline: 2px solid var(--acorde); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .barra-sup, .barra-inf, .mapa { transition: none; } }
 @media print {
-  .barra-sup, .barra-inf, .mapa, .ajustes, .siguiente { display: none; }
+  .barra-sup, .barra-inf, .mapa, .ajustes, .siguiente, .mostrar-barras { display: none; }
   body.escenario { --fondo: #fff; --texto: #000; --acorde: #000; background: #fff; }
   .hoja { padding: 0; }
 }
