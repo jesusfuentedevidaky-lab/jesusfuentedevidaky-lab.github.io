@@ -10,6 +10,7 @@ import { Calendario } from './calendario.js';
 import { Supervision } from './supervision.js';
 import { Administracion } from './admin.js';
 import { Retrato } from './retrato.js';
+import { usePedidosNuevos, AvisoPedidos } from './pedidos.js';
 import { Perfil } from './perfil.js';
 import { Comunidad } from './comunidad.js';
 import { Biblia } from './biblia.js';
@@ -67,7 +68,8 @@ function App({ sesion }) {
   const [error, setError] = useState(null);
   const [ruta, setRuta] = useState(leerRuta);
   const [menu, setMenu] = useState(false);
-  const [nivel, setNivel] = useState(null);       // 'aal1' | 'aal2': si la sesión pasó la verificación en dos pasos
+  const [nivel, setNivel] = useState(null);
+  const pedidosNuevos = usePedidosNuevos(!!sesion);       // 'aal1' | 'aal2': si la sesión pasó la verificación en dos pasos
 
   const recargar = useCallback(async () => {
     try { setD(await cargarBase(sesion.user.id)); setError(null); }
@@ -111,7 +113,7 @@ function App({ sesion }) {
     { id: 'calendario', texto: 'Calendario' },
     ...misMinisterios.map((m) => ({ id: `m/${m.clave}`, texto: m.nombre })),
     ...(p.veTodo ? [{ id: 'supervision', texto: 'Supervisión' }] : []),
-    ...(p.admin ? [{ id: 'admin', texto: 'Administración', contador: pendientes }] : []),
+    ...(p.admin ? [{ id: 'admin', texto: 'Administración', contador: pendientes + pedidosNuevos }] : []),
   ];
   const activo = mActual ? `m/${mActual.clave}` : seccion;
 
@@ -140,11 +142,11 @@ function App({ sesion }) {
       ${mActual ? html`<${Ministerio} key=${mActual.id} d=${d} p=${p} m=${mActual} herramienta=${herramienta} ir=${ir} recargar=${recargar} />`
         : seccion === 'calendario' ? html`<${Calendario} d=${d} p=${p} />`
         : seccion === 'supervision' && p.veTodo ? html`<${Supervision} d=${d} p=${p} />`
-        : seccion === 'admin' && p.admin ? html`<${Administracion} d=${d} p=${p} recargar=${recargar} />`
+        : seccion === 'admin' && p.admin ? html`<${Administracion} key=${clave || 'admin'} d=${d} p=${p} recargar=${recargar} sub=${clave} />`
         : seccion === 'comunidad' ? html`<${Comunidad} d=${d} p=${p} />`
         : seccion === 'biblia' ? html`<${Biblia} d=${d} p=${p} ruta=${ruta.slice(1)} />`
         : seccion === 'perfil' ? html`<${Perfil} d=${d} recargar=${recargar} />`
-        : html`<${Inicio} d=${d} p=${p} ir=${ir} />`}
+        : html`${p.admin && html`<div class="contenedor"><${AvisoPedidos} ir=${ir} /></div>`}<${Inicio} d=${d} p=${p} ir=${ir} />`}
     </main>
     <footer class="pie-panel contenedor"><p>«Servíos por amor los unos a los otros.» — Gálatas 5:13</p></footer>
     <${Toast} />

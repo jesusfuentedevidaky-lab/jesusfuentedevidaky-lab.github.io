@@ -5,6 +5,7 @@ import { Equipo } from './equipo.js';
 import { Programacion } from './programacion.js';
 import { Canciones } from './canciones.js';
 import { Inventario } from './inventario.js';
+import { PedirCambios } from './pedidos.js';
 import { Chat } from './chat.js';
 import { Avisos } from './avisos.js';
 import { Solicitudes } from './solicitudes.js';
@@ -32,6 +33,7 @@ const seguimiento = (texto, textos) => ({ id: 'seguimiento', texto, ver: miembro
 const canciones = (texto = 'Canciones') => ({ id: 'canciones', texto, ver: (p) => p.veCanciones, vista: (x) => html`<${Canciones} ...${x} />` });
 
 const comunes = [
+  { id: 'pedidos', texto: 'Pedir cambios', ver: (p, m) => p.misInt.some((i) => i.ministerio_id === m.id && i.rol === 'lider'), vista: (x) => html`<${PedirCambios} ...${x} />` },
   { id: 'equipo', texto: 'Equipo', ver: miembro, vista: (x) => html`<${Equipo} ...${x} />` },
   { id: 'habilidades', texto: 'Habilidades', ver: (p, m) => p.veTodo || p.puede(m.id, 'equipo'), vista: (x) => html`<${HabilidadesEquipo} ...${x} />` },
   { id: 'chat', texto: 'Chat', ver: miembro, vista: (x) => html`<${Chat} ...${x} />` },
@@ -57,7 +59,7 @@ export const HERRAMIENTAS = {
       { id: 'ajustes', texto: 'Ajustes', ver: (p) => p.veTesoreria, vista: (x) => html`<${Ajustes} ...${x} />` },
       inventario('Inventario'),
     ],
-    comunes: ['equipo', 'chat', 'avisos', 'permisos'],
+    comunes: ['equipo', 'chat', 'avisos', 'permisos', 'pedidos'],
   },
   alabanza: {
     lema: 'Exaltad a Jehová nuestro Dios, y postraos ante el estrado de sus pies. — Salmo 99:5',

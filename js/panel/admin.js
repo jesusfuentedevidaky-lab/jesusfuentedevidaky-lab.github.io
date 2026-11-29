@@ -1,18 +1,21 @@
 // Administración: aprobar cuentas, cargos generales (pastor, administrador), líderes de ministerio,
 // datos de cada ministerio y catálogo de habilidades.
 import { Papelera } from './seguridad.js';
+import { BandejaPedidos, usePedidosNuevos } from './pedidos.js';
 import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, datosDe, Cargando, ErrorCarga } from './ui.js';
 import { telefonoWa } from './whatsapp.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
 
-export function Administracion({ d, p, recargar }) {
+export function Administracion({ d, p, recargar, sub }) {
   const pendientes = d.personas.filter((x) => x.estado === 'pendiente');
-  const [vista, setVista] = useState(pendientes.length ? 'cuentas' : 'personas');
+  const pedidos = usePedidosNuevos(true);
+  const [vista, setVista] = useState(sub || (pendientes.length ? 'cuentas' : 'personas'));
   return html`<section class="vista contenedor">
     <h1>Administración</h1>
     <${Subpestanas} actual=${vista} cambiar=${setVista} pestanas=${[
       { id: 'cuentas', texto: 'Cuentas por aprobar', contador: pendientes.length },
+      { id: 'pedidos', texto: 'Pedidos de los ministerios', contador: pedidos },
       { id: 'personas', texto: 'Personas y cargos' },
       { id: 'lideres', texto: 'Líderes de ministerio' },
       { id: 'ministerios', texto: 'Ministerios' },
@@ -20,6 +23,7 @@ export function Administracion({ d, p, recargar }) {
       { id: 'whatsapp', texto: 'Avisos por WhatsApp' },
       { id: 'papelera', texto: 'Papelera' },
     ]} />
+    ${vista === 'pedidos' && html`<${BandejaPedidos} d=${d} />`}
     ${vista === 'papelera' && html`<${Papelera} d=${d} />`}
     ${vista === 'whatsapp' && html`<${AvisosWhatsapp} d=${d} />`}
     ${vista === 'cuentas' && html`<${Cuentas} d=${d} pendientes=${pendientes} recargar=${recargar} />`}

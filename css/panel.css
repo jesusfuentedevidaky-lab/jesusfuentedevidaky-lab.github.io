@@ -709,3 +709,5 @@
   .qr-grande { width: calc(100vw - 1rem); max-width: none; padding: 1rem .75rem; }
 }
 @media (prefers-reduced-motion: reduce) { .invitar__qr { transition: none; } }
+.aviso-pedidos { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+.aviso-pedidos p { margin: 0; }
