@@ -692,6 +692,7 @@
 .invitar { display: flex; align-items: center; gap: 1.5rem; margin-top: 1.25rem; }
 .invitar__texto { flex: 1 1 auto; display: grid; gap: .6rem; justify-items: start; max-width: 38rem; }
 .invitar__texto p { margin: 0; }
+.invitar__texto h2 { font-size: 1.3rem; margin: 0; }
 .invitar__versiculo { font: italic 1rem/1.5 var(--serif); color: #3d556c; }
 .invitar__qr { flex: none; display: grid; justify-items: center; gap: .35rem; padding: .6rem; background: #fff; border: 1px solid var(--linea); border-radius: 14px; cursor: zoom-in; font: 600 .78rem var(--sans); color: #3d556c; transition: box-shadow .15s, border-color .15s; }
 .invitar__qr:hover { border-color: var(--agua); box-shadow: 0 6px 18px rgba(15,34,54,.12); }
