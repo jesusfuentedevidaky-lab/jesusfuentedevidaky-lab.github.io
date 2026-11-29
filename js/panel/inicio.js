@@ -4,6 +4,7 @@ import { sb } from '../conexion.js';
 import { primerNombre } from './datos.js';
 import { ListaAvisos } from './avisos.js';
 import { TIPOS } from './programacion.js';
+import { QuieroServir } from './servir.js';
 
 const VERSICULOS = [
   ['Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis.', 'Jeremías 29:11'],
@@ -91,6 +92,7 @@ export function Inicio({ d, p, ir }) {
               <button class="fila__abrir" onClick=${() => ir(`m:${i.m.clave}`)}>
                 <span class="fila__datos fila__nombre">${i.texto}</span>
                 <span class=${`chip ${i.rol === 'lider' ? 'chip--lider' : ''}`}>${i.rol === 'lider' ? 'Líder' : 'Servidor'}</span></button></li>`)}</ul>`}
+        <${QuieroServir} d=${d} ir=${ir} />
       </div>
     </div>
   </section>`;

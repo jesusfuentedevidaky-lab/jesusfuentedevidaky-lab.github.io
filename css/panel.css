@@ -676,3 +676,14 @@
 .vista-miembro__fila p { margin: 0; font-size: .92rem; flex: 1 1 20rem; }
 .retrato--com { width: 2.6rem; height: 2.6rem; }
 .retrato--c { width: 2rem; height: 2rem; font-size: .72rem; }
+
+/* ---------- Quiero servir ---------- */
+.quiero-servir { display: grid; gap: .75rem; justify-items: start; margin-top: 1rem; }
+.quiero-servir > .filas, .quiero-servir > .aviso-suave { width: 100%; }
+.quiero-servir__titulo { font: 700 .95rem var(--sans); margin: .25rem 0 0; }
+.fila--columna { flex-wrap: wrap; }
+.respuesta-servir { flex-basis: 100%; margin: .2rem 0 0; padding: .5rem .75rem; border-left: 3px solid var(--agua); background: #f3f7fc; border-radius: 0 8px 8px 0; font-size: .92rem; }
+.persona-y-lugar { display: grid; gap: .2rem; flex: 1 1 14rem; min-width: 0; }
+.solicitud-servir textarea { flex-basis: 100%; width: 100%; font: inherit; padding: .5rem .65rem; border: 1px solid var(--linea); border-radius: 8px; }
+.solicitud-servir__campo { flex-basis: 100%; font-weight: 600; font-size: .9rem; margin-top: .3rem; }
+.solicitud-servir .testimonio { flex-basis: 100%; margin: .2rem 0; }

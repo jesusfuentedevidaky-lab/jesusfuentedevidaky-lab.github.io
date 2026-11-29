@@ -3,6 +3,7 @@ import { html, useState, ejecutar, confirmar } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
 import { PersonaFila } from './retrato.js';
+import { BandejaServir } from './servir.js';
 
 export function Equipo({ d, p, m, recargar }) {
   const esLiderM = p.admin || p.lideraMinisterio(m.id);
@@ -18,6 +19,7 @@ export function Equipo({ d, p, m, recargar }) {
   };
 
   return html`
+    <${BandejaServir} d=${d} p=${p} m=${m} recargar=${recargar} />
     <div class="bloque">
       <h2>Equipo del ministerio</h2>
       <${ListaEquipo} d=${d} filas=${generales} lider=${p.veTodo || p.lideraMinisterio(m.id) || d.integrantes.some((x) => x.persona_id === d.yo.id && x.ministerio_id === m.id && x.area_id && x.rol === 'lider')} puedeQuitar=${(i) => p.admin || (esLiderM && i.rol === 'servidor')} recargar=${recargar} />
