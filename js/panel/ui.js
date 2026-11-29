@@ -128,10 +128,10 @@ export function Modal({ titulo, cerrar, children }) {
 // (dentro de apps, en el celular o con ventanas bloqueadas) la contestan «No» sin mostrarla.
 // Uso: if (!await confirmar('¿Borrar?')) return;
 let pedir = null;
-export function confirmar(texto, { si = 'Sí, continuar', peligro = /borrar|quitar|rechazar|dar de baja|eliminar/i.test(texto) } = {}) {
+export function confirmar(texto, { si = 'Sí, continuar', no = 'Cancelar', peligro = /borrar|quitar|rechazar|dar de baja|eliminar/i.test(texto) } = {}) {
   return new Promise((resolver) => {
     if (!pedir) { resolver(false); return; }
-    pedir({ texto, si, peligro, resolver });
+    pedir({ texto, si, no, peligro, resolver });
   });
 }
 export function Confirmacion() {
@@ -153,7 +153,7 @@ export function Confirmacion() {
     <div class="modal__cuerpo"><p class="confirmar__texto">${c.texto}</p>
       <div class="acciones-form">
         <button data-si class=${`boton ${c.peligro ? 'boton--peligro' : 'boton--principal'}`} onClick=${() => responder(true)}>${c.si}</button>
-        <button class="boton boton--borde-oscuro" onClick=${() => responder(false)}>Cancelar</button>
+        <button class="boton boton--borde-oscuro" onClick=${() => responder(false)}>${c.no || 'Cancelar'}</button>
       </div></div>
   </dialog>`;
 }
