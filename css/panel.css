@@ -687,3 +687,24 @@
 .solicitud-servir textarea { flex-basis: 100%; width: 100%; font: inherit; padding: .5rem .65rem; border: 1px solid var(--linea); border-radius: 8px; }
 .solicitud-servir__campo { flex-basis: 100%; font-weight: 600; font-size: .9rem; margin-top: .3rem; }
 .solicitud-servir .testimonio { flex-basis: 100%; margin: .2rem 0; }
+
+/* ---------- Invita a tus hermanos (código QR) ---------- */
+.invitar { display: flex; align-items: center; gap: 1.5rem; margin-top: 1.25rem; }
+.invitar__texto { flex: 1 1 auto; display: grid; gap: .6rem; justify-items: start; max-width: 38rem; }
+.invitar__texto p { margin: 0; }
+.invitar__versiculo { font: italic 1rem/1.5 var(--serif); color: #3d556c; }
+.invitar__qr { flex: none; display: grid; justify-items: center; gap: .35rem; padding: .6rem; background: #fff; border: 1px solid var(--linea); border-radius: 14px; cursor: zoom-in; font: 600 .78rem var(--sans); color: #3d556c; transition: box-shadow .15s, border-color .15s; }
+.invitar__qr:hover { border-color: var(--agua); box-shadow: 0 6px 18px rgba(15,34,54,.12); }
+.invitar__qr:focus-visible { outline: 3px solid var(--agua); outline-offset: 2px; }
+.invitar__qr img { width: 160px; height: 160px; display: block; }
+.qr-grande { border: 0; border-radius: 20px; padding: 1.4rem; background: #fff; color: var(--tinta); text-align: center; width: min(26rem, calc(100vw - 1.5rem)); }
+.qr-grande::backdrop { background: rgba(15,34,54,.7); }
+.qr-grande img { width: 100%; height: auto; aspect-ratio: 1; display: block; cursor: zoom-out; }
+.qr-grande__titulo { font: 600 1.3rem var(--serif); margin: 0 0 .8rem; }
+.qr-grande__ayuda { margin: .8rem 0 1rem; color: #3d556c; font-size: .92rem; }
+@media (max-width: 760px) {
+  .invitar { flex-direction: column; align-items: stretch; text-align: left; }
+  .invitar__qr { align-self: center; }
+  .qr-grande { width: calc(100vw - 1rem); max-width: none; padding: 1rem .75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .invitar__qr { transition: none; } }

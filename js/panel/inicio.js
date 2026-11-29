@@ -5,6 +5,7 @@ import { primerNombre } from './datos.js';
 import { ListaAvisos } from './avisos.js';
 import { TIPOS } from './programacion.js';
 import { QuieroServir } from './servir.js';
+import { Invitar } from './invitar.js';
 
 const VERSICULOS = [
   ['Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis.', 'Jeremías 29:11'],
@@ -95,5 +96,6 @@ export function Inicio({ d, p, ir }) {
         <${QuieroServir} d=${d} ir=${ir} />
       </div>
     </div>
+    <${Invitar} />
   </section>`;
 }
