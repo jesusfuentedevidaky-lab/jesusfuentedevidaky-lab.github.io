@@ -31,8 +31,7 @@ export function Permisos({ d, p, m, recargar, ids = [] }) {
 
   return html`<div class="bloque">
     <h2>Permisos de las áreas</h2>
-    <p class="ayuda">El líder del ministerio lo gestiona todo. Los integrantes pueden ver, pero no cambiar nada. Cada <b>líder de área</b>
-      solo puede hacer lo que marques aquí para su área.</p>
+    <p class="ayuda">El líder del ministerio lo gestiona todo. Los integrantes pueden ver, pero no cambiar nada. Cada <b>líder de área</b> solo puede hacer lo que marques aquí para su área.</p>
     ${areas.length === 0 ? html`<p class="vacio">Este ministerio todavía no tiene áreas. Créalas en la pestaña Equipo y nombra a su líder.</p>`
     : areas.map((a) => {
       const nombres = lideres(a.id);
