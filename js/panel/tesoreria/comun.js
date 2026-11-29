@@ -38,13 +38,17 @@ export const rangoAnio = (anio) => [`${anio}-01-01`, `${anio}-12-31`];
 export const aniosRecientes = () => { const a = anioActual(); return [a, a - 1, a - 2, a - 3]; };
 
 // Cuentas (caja, banco…) y métodos de pago.
+// Si no hay ajuste guardado, se avisa en los diezmos de menos de esta cantidad.
+export const DIEZMO_AVISO = 100;
+
 export function useCatalogos() {
   return useConsulta(async () => {
-    const [cuentas, metodos] = await Promise.all([
+    const [cuentas, metodos, ajustes] = await Promise.all([
       sb.from('tesoreria_cuentas').select('*').order('orden'),
       sb.from('tesoreria_metodos').select('*').order('orden'),
+      sb.from('tesoreria_ajustes').select('*').maybeSingle(),
     ]);
-    return { cuentas: datosDe(cuentas), metodos: datosDe(metodos) };
+    return { cuentas: datosDe(cuentas), metodos: datosDe(metodos), ajustes: datosDe(ajustes) || { diezmo_aviso: DIEZMO_AVISO } };
   }, []);
 }
 

@@ -35,6 +35,12 @@ export function Ajustes({ p }) {
       </li>`)}</ul>
       ${p.editaTesoreria && html`<button class="boton boton--borde-oscuro mini" onClick=${() => setMetodo({})}>Agregar método de pago</button>`}
     </section>
+    <section class="bloque">
+      <h2>Aviso de diezmo</h2>
+      <p class="ayuda">Al registrar un diezmo a nombre de una persona por <b>menos de ${dinero(cat.datos.ajustes.diezmo_aviso)}</b>, se pregunta si de verdad
+        es diezmo y no ofrenda. Pon 0 para no preguntar nunca.</p>
+      ${p.gestionaTesoreria && html`<${FormAviso} actual=${cat.datos.ajustes.diezmo_aviso} guardado=${listo} />`}
+    </section>
     ${cuenta && html`<${FormCuenta} cuenta=${cuenta} cerrar=${() => setCuenta(null)} guardado=${listo} />`}
     ${metodo && html`<${FormMetodo} cat=${cat} metodo=${metodo} cerrar=${() => setMetodo(null)} guardado=${listo} />`}
   </div>`;
@@ -99,4 +105,22 @@ function FormMetodo({ cat, metodo, cerrar, guardado }) {
       </div>
     </form>
   <//>`;
+}
+
+function FormAviso({ actual, guardado }) {
+  const [valor, setValor] = useState(actual);
+  const guardar = async (e) => {
+    e.preventDefault();
+    const n = Math.round(Number(String(valor).replace(',', '.')) * 100) / 100;
+    if (!Number.isFinite(n) || n < 0) return avisar('Escribe una cantidad de 0 o más.');
+    const ok = await ejecutar(() => sb.from('tesoreria_ajustes').update({ diezmo_aviso: n, editado_en: new Date().toISOString() }).eq('id', 1), 'Aviso de diezmo guardado.');
+    if (ok) guardado();
+  };
+  return html`<form class="formulario formulario--plano" onSubmit=${guardar}>
+    <div class="fila-campos">
+      <${Campo} id="aviso-diezmo" etiqueta="Preguntar si el diezmo es menor de (USD)" ancho="1 1 12rem">
+        <input id="aviso-diezmo" type="number" min="0" step="1" inputmode="decimal" value=${valor} onInput=${(e) => setValor(e.target.value)} /><//>
+    </div>
+    <div class="acciones-form"><button class="boton boton--borde-oscuro mini" type="submit">Guardar</button></div>
+  </form>`;
 }

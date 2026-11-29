@@ -97,6 +97,13 @@ export function FormEntrada({ d, p, cat, entrada, cerrar, guardado }) {
     if (!(monto > 0)) return avisar('Escribe una cantidad mayor que cero.');
     if (!f.quien) return avisar('Elige quién dio el dinero.');
     if (f.quien === OTRA && !f.donante.trim()) return avisar('Escribe el nombre de la persona.');
+    // Un diezmo pequeño a nombre de alguien suele ser una ofrenda mal marcada: se pregunta antes de guardar.
+    const limite = Number(cat.datos.ajustes.diezmo_aviso) || 0;
+    if (f.tipo === 'diezmo' && f.quien !== ANON && monto < limite && !(f.tipo === entrada.tipo && monto === Number(entrada.monto))
+      && !await confirmar(`Este diezmo es de ${dinero(monto)}, menos de ${dinero(limite)}. ¿Seguro que es diezmo y no ofrenda?`, { si: 'Sí, es diezmo' })) {
+      setF({ ...f, tipo: 'ofrenda' });
+      return avisar('Cambié el tipo a Ofrenda. Revísalo y pulsa Registrar de nuevo.');
+    }
     // Un nombre nuevo que ya existe (con otras mayúsculas o espacios) se guarda con la forma que ya tenía.
     const escrito = f.donante.trim().replace(/\s+/g, ' ');
     const nombreSinCuenta = f.quien.startsWith(SIN_CUENTA) ? f.quien.slice(SIN_CUENTA.length)
