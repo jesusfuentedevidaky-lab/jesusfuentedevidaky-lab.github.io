@@ -53,6 +53,9 @@ export function calcularPermisos(d) {
     eligeCanciones: (actividad) => gestiona(actividad.ministerio_id) || gestiona(clave('alabanza')),
     editaInventario: (m) => gestiona(m) || gestiona(clave('servicio')),
     veTodoInventario: admin || pastor || perteneceClave('servicio'),
+    veTesoreria: admin || pastor || perteneceClave('tesoreria'),
+    editaTesoreria: admin || perteneceClave('tesoreria'),
+    gestionaTesoreria: admin || lideraMinisterio(clave('tesoreria')),
   };
 }
 

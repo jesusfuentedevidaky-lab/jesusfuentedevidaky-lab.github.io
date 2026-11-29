@@ -12,6 +12,13 @@ import { Recursos } from './recursos.js';
 import { Seguimiento } from './seguimiento.js';
 import { Asistencia } from './asistencia.js';
 import { HabilidadesEquipo } from './perfil.js';
+import { Caja } from './tesoreria/caja.js';
+import { Entradas } from './tesoreria/entradas.js';
+import { Salidas } from './tesoreria/salidas.js';
+import { Informes } from './tesoreria/informes.js';
+import { Constancias } from './tesoreria/constancias.js';
+import { Historial } from './tesoreria/historial.js';
+import { Ajustes } from './tesoreria/ajustes.js';
 
 const miembro = (p, m) => p.veTodo || p.pertenece(m.id);
 const lider = (p, m) => p.veTodo || p.gestiona(m.id);
@@ -36,6 +43,19 @@ const comunes = [
 const ESTUDIOS = { tipos: ['estudio', 'devocional', 'bosquejo', 'documento'], nuevo: 'Nuevo estudio', vacio: 'Guarda aquí los estudios bíblicos y devocionales del grupo.' };
 
 export const HERRAMIENTAS = {
+  tesoreria: {
+    lema: 'Procurando hacer las cosas honradamente, no sólo delante del Señor sino también delante de los hombres. — 2 Corintios 8:21',
+    pestanas: [
+      { id: 'caja', texto: 'Caja', ver: (p) => p.veTesoreria, vista: (x) => html`<${Caja} ...${x} />` },
+      { id: 'entradas', texto: 'Entradas', ver: (p) => p.veTesoreria, vista: (x) => html`<${Entradas} ...${x} />` },
+      { id: 'salidas', texto: 'Salidas', ver: (p) => p.veTesoreria, vista: (x) => html`<${Salidas} ...${x} />` },
+      { id: 'informes', texto: 'Informes', ver: (p) => p.veTesoreria, vista: (x) => html`<${Informes} ...${x} />` },
+      { id: 'constancias', texto: 'Constancias', ver: (p) => p.veTesoreria, vista: (x) => html`<${Constancias} ...${x} />` },
+      { id: 'historial', texto: 'Historial', ver: (p) => p.veTesoreria, vista: (x) => html`<${Historial} ...${x} />` },
+      { id: 'ajustes', texto: 'Ajustes', ver: (p) => p.veTesoreria, vista: (x) => html`<${Ajustes} ...${x} />` },
+    ],
+    comunes: ['equipo', 'chat', 'avisos'],
+  },
   alabanza: {
     lema: 'Exaltad a Jehová nuestro Dios, y postraos ante el estrado de sus pies. — Salmo 99:5',
     pestanas: [
@@ -145,6 +165,7 @@ export const HERRAMIENTAS = {
 // Pestañas que ve una persona en un ministerio.
 export function pestanasDe(p, m) {
   const conf = HERRAMIENTAS[m.clave] || { pestanas: [programacion('Programación', {}), recursos('Recursos', {}), inventario('Inventario')] };
-  return [...conf.pestanas, ...comunes].filter((t) => t.ver(p, m));
+  const extras = conf.comunes ? comunes.filter((t) => conf.comunes.includes(t.id)) : comunes;
+  return [...conf.pestanas, ...extras].filter((t) => t.ver(p, m));
 }
 export const lemaDe = (m) => HERRAMIENTAS[m.clave]?.lema;
