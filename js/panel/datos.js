@@ -37,7 +37,8 @@ export function calcularPermisos(d) {
   const mios = d.cargos.filter((c) => c.persona_id === d.yo.id).map((c) => c.cargo);
   const misInt = d.integrantes.filter((i) => i.persona_id === d.yo.id);
   const admin = mios.includes('admin');
-  const pastor = mios.includes('pastor');
+  const pastora = mios.includes('pastora');
+  const pastor = pastora || mios.includes('pastor');
   const lideraMinisterio = (m) => misInt.some((i) => i.ministerio_id === m && !i.area_id && i.rol === 'lider');
   const lideraArea = (a) => misInt.some((i) => i.area_id === a && i.rol === 'lider');
   const gestiona = (m) => admin || misInt.some((i) => i.ministerio_id === m && i.rol === 'lider');
@@ -45,7 +46,7 @@ export function calcularPermisos(d) {
   const clave = (c) => d.ministerios.find((m) => m.clave === c)?.id;
   const perteneceClave = (c) => pertenece(clave(c));
   return {
-    admin, pastor, veTodo: admin || pastor, misInt,
+    admin, pastor, pastora, veTodo: admin || pastor, misInt,
     lideraMinisterio, lideraArea, gestiona, pertenece, clave, perteneceClave,
     esLider: misInt.some((i) => i.rol === 'lider'),
     veCanciones: admin || pastor || ['alabanza', 'audiovisuales', 'danza'].some(perteneceClave),

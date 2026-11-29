@@ -101,7 +101,7 @@ function App({ sesion }) {
       <div class="contenedor barra__fila">
         <a class="marca" href="./"><img src="img/logo.webp" alt="" width="40" height="40" /><span>Jesús<small>Fuente de Vida</small></span></a>
         <button class="barra__menu" aria-expanded=${menu} aria-controls="nav-panel" onClick=${() => setMenu(!menu)}>Menú</button>
-        <a class="barra__usuario" href="#perfil" title="Mi perfil">${d.yo.nombre.split(' ')[0]}${p.admin ? ' · Admin' : p.pastor ? ' · Pastor' : ''}</a>
+        <a class="barra__usuario" href="#perfil" title="Mi perfil">${d.yo.nombre.split(' ')[0]}${p.admin ? ' · Admin' : p.pastora ? ' · Pastora' : p.pastor ? ' · Pastor' : ''}</a>
         <button class="barra__salir" onClick=${salir}>Salir</button>
       </div>
       <nav id="nav-panel" class=${`contenedor pestanas ${menu ? 'pestanas--abiertas' : ''}`} aria-label="Secciones del panel">

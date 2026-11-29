@@ -68,7 +68,7 @@ function Personas({ d, recargar }) {
   });
   const exportar = () => {
     const filas = [['Nombre', 'Correo', 'Teléfono', 'Cargos', 'Ministerios'],
-      ...lista.map((x) => [x.nombre, x.correo, x.telefono || '', ['pastor', 'admin'].filter((c) => tiene(x.id, c)).join(' '), dondeSirve(x.id).join('; ')])];
+      ...lista.map((x) => [x.nombre, x.correo, x.telefono || '', ['pastor', 'pastora', 'admin'].filter((c) => tiene(x.id, c)).join(' '), dondeSirve(x.id).join('; ')])];
     const csv = '﻿' + filas.map((f) => f.map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(',')).join('\n');
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'miembros-fuente-de-vida.csv' });
     a.click(); URL.revokeObjectURL(a.href);
@@ -85,6 +85,7 @@ function Personas({ d, recargar }) {
         <span class="fila__detalle">${dondeSirve(x.id).join(' · ') || 'Sin ministerio'}</span></span>
       <span class="fila__acciones">
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'pastor')} onChange=${(e) => cambiarCargo(x.id, 'pastor', e.target.checked)} /> Pastor</label>
+        <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'pastora')} onChange=${(e) => cambiarCargo(x.id, 'pastora', e.target.checked)} /> Pastora</label>
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'admin')} disabled=${x.id === d.yo.id}
           onChange=${async (e) => { const marcar = e.target.checked; e.target.checked = !marcar; if (!marcar || await confirmar(`¿Dar a ${x.nombre} control total del sistema?`, { si: 'Sí, hacerlo administrador' })) cambiarCargo(x.id, 'admin', marcar); }} /> Administrador</label>
       </span></li>`)}</ul>
