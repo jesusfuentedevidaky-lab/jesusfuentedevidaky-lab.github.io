@@ -55,6 +55,7 @@ export const HERRAMIENTAS = {
       { id: 'constancias', texto: 'Constancias', ver: (p) => p.veTesoreria, vista: (x) => html`<${Constancias} ...${x} />` },
       { id: 'historial', texto: 'Historial', ver: (p) => p.veTesoreria, vista: (x) => html`<${Historial} ...${x} />` },
       { id: 'ajustes', texto: 'Ajustes', ver: (p) => p.veTesoreria, vista: (x) => html`<${Ajustes} ...${x} />` },
+      inventario('Inventario'),
     ],
     comunes: ['equipo', 'chat', 'avisos', 'permisos'],
   },
@@ -91,6 +92,7 @@ export const HERRAMIENTAS = {
       { id: 'peticiones', texto: 'Peticiones de oración', ver: miembro, vista: (x) => html`<${Solicitudes} ...${x} tipo="oracion" />` },
       programacion('Vigilias, ayunos y turnos', { tipos: ['vigilia', 'ayuno', 'reunion', 'culto'], nuevo: 'Programar vigilia o turno' }),
       recursos('Devocionales', { tipos: ['devocional', 'estudio', 'documento'], nuevo: 'Nuevo devocional', vacio: 'Comparte aquí devocionales y guías de oración para el equipo.' }),
+      inventario('Inventario'),
     ],
   },
   ninos: {
@@ -160,6 +162,7 @@ export const HERRAMIENTAS = {
         vacio: 'Anota a cada persona que nos visita por primera vez para darle la bienvenida y acompañarla.' }),
       programacion('Turnos de recepción', { tipos: ['culto', 'evento', 'reunion'], nuevo: 'Nuevo turno' }),
       asistencia('Primeras visitas', { grupos: ['Visitantes nuevos', 'Adultos', 'Niños'] }),
+      inventario('Materiales de recepción'),
     ],
   },
 };
