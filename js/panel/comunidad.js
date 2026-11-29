@@ -2,6 +2,7 @@
 import { html, useState, useEffect, useRef, toast, avisar, confirmar, datosDe, Cargando, ErrorCarga } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
 import { nombreDe } from './datos.js';
+import { Retrato } from './retrato.js';
 import { comprimirImagen, useUrl, VisorFoto } from './adjuntos.js';
 
 const BALDE = 'comunidad';
@@ -27,7 +28,6 @@ export function haceCuanto(t) {
 }
 const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 const youtube = (u) => (u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/)?.[1];
-const iniciales = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
 function ConEnlaces({ texto }) {
   const partes = [];
@@ -41,12 +41,9 @@ function ConEnlaces({ texto }) {
   return partes;
 }
 
+// La foto de perfil está en el almacén privado: Retrato pide el enlace firmado.
 export function Avatar({ d, id, chico }) {
-  const per = d.personas.find((x) => x.id === id);
-  const nombre = per?.nombre || 'Persona';
-  return per?.foto_url
-    ? html`<img class=${`avatar ${chico ? 'avatar--chico' : ''}`} src=${per.foto_url} alt="" />`
-    : html`<span class=${`avatar ${chico ? 'avatar--chico' : ''}`} aria-hidden="true">${iniciales(nombre)}</span>`;
+  return html`<${Retrato} d=${d} id=${id} tam=${chico ? 'c' : 'com'} />`;
 }
 
 function TarjetaEnlace({ url }) {

@@ -674,3 +674,5 @@
 .vista-miembro { background: #fff4d6; border-bottom: 1px solid #ecd9a0; color: var(--tinta); }
 .vista-miembro__fila { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .6rem; padding-bottom: .6rem; flex-wrap: wrap; }
 .vista-miembro__fila p { margin: 0; font-size: .92rem; flex: 1 1 20rem; }
+.retrato--com { width: 2.6rem; height: 2.6rem; }
+.retrato--c { width: 2rem; height: 2rem; font-size: .72rem; }
