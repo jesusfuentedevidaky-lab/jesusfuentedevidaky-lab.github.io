@@ -114,3 +114,10 @@ a { color: var(--acorde); }
   body.escenario { --fondo: #fff; --texto: #000; --acorde: #000; background: #fff; }
   .hoja { padding: 0; }
 }
+
+/* Seguir mi voz */
+.voz-escucha { font-size: .8em; color: var(--suave); white-space: nowrap; }
+.voz-punto { margin-right: .3rem; background: #ff6b5b; animation: voz-pulso 1.2s ease-in-out infinite; }
+@keyframes voz-pulso { 50% { opacity: .25; } }
+.aviso-voz { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); z-index: 11; margin: 0; padding: .6rem 1rem; border-radius: 10px; background: var(--fondo); color: inherit; border: 1px solid var(--borde); font-size: .8em; }
+@media (prefers-reduced-motion: reduce) { .voz-punto { animation: none; } }
