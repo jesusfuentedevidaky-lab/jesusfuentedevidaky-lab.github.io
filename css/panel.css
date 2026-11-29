@@ -621,3 +621,14 @@
   .imprimir .constancia:last-child { break-after: auto; }
   .imprimir .cifras > div { border: 1px solid #ccc; }
 }
+
+/* ---------- Inventario ---------- */
+.titulo-en-linea { margin: 0; font-size: 1.15rem; flex: 1 1 auto; }
+.barra-valor { height: 4px; margin-top: .3rem; border-radius: 2px; background: var(--fuente); opacity: .55; min-width: 2px; }
+.acciones-fila { white-space: nowrap; }
+.acciones-fila .boton + .boton { margin-left: .3rem; }
+.opciones-fila { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: .2rem 0; }
+@media print {
+  .no-imprimir { display: none !important; }
+  .barra-valor { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
