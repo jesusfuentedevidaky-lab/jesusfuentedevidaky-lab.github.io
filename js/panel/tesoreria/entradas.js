@@ -62,13 +62,23 @@ export function Entradas({ d, p }) {
   </div>`;
 }
 
-const OTRA = '__otra', ANON = '__anonimo';
+const OTRA = '__otra', ANON = '__anonimo', SIN_CUENTA = 'n:';
+
+// Nombres de personas sin cuenta que ya han dado (para elegirlos de nuevo sin reescribirlos).
+function useDonantes() {
+  return useConsulta(async () => {
+    const filas = datosDe(await sb.from('tesoreria_entradas').select('donante').not('donante', 'is', null));
+    return [...new Set(filas.map((x) => x.donante))].sort((a, b) => a.localeCompare(b));
+  }, []);
+}
 
 export function FormEntrada({ d, p, cat, entrada, cerrar, guardado }) {
   const nueva = !entrada.id;
   const metodos = cat.datos.metodos.filter((x) => x.activo || x.id === entrada.metodo_id);
   const personas = d.personas.filter((x) => x.estado === 'aprobado').sort((a, b) => a.nombre.localeCompare(b.nombre));
-  const quienInicial = entrada.persona_id || (entrada.donante ? OTRA : (nueva ? '' : ANON));
+  const lista = useDonantes();
+  const donantes = [...new Set([...(lista.datos || []), ...(entrada.donante ? [entrada.donante] : [])])];
+  const quienInicial = entrada.persona_id || (entrada.donante ? SIN_CUENTA + entrada.donante : (nueva ? '' : ANON));
   const vacio = { fecha: entrada.fecha || hoy(), quien: quienInicial, donante: entrada.donante || '', tipo: entrada.tipo || 'diezmo',
     monto: entrada.monto ?? '', metodo_id: entrada.metodo_id || metodos[0]?.id || '', referencia: entrada.referencia || '', notas: entrada.notas || '' };
   const [f, setF] = useState(vacio);
@@ -81,16 +91,21 @@ export function FormEntrada({ d, p, cat, entrada, cerrar, guardado }) {
     if (!(monto > 0)) return avisar('Escribe una cantidad mayor que cero.');
     if (!f.quien) return avisar('Elige quién dio el dinero.');
     if (f.quien === OTRA && !f.donante.trim()) return avisar('Escribe el nombre de la persona.');
+    // Un nombre nuevo que ya existe (con otras mayúsculas o espacios) se guarda con la forma que ya tenía.
+    const escrito = f.donante.trim().replace(/\s+/g, ' ');
+    const nombreSinCuenta = f.quien.startsWith(SIN_CUENTA) ? f.quien.slice(SIN_CUENTA.length)
+      : f.quien === OTRA ? (donantes.find((x) => x.toLowerCase() === escrito.toLowerCase()) || escrito) : null;
     // Si el método no cambió, la entrada se queda en su cuenta (los registros viejos están en Caja).
     const cuenta_id = !nueva && f.metodo_id === entrada.metodo_id ? entrada.cuenta_id : null;
     const fila = { fecha: f.fecha, tipo: f.tipo, monto, metodo_id: f.metodo_id, cuenta_id,
-      persona_id: [OTRA, ANON].includes(f.quien) ? null : f.quien,
-      donante: f.quien === OTRA ? f.donante.trim() : null,
+      persona_id: nombreSinCuenta || f.quien === ANON ? null : f.quien,
+      donante: nombreSinCuenta,
       referencia: f.referencia.trim() || null, notas: f.notas.trim() || null };
     const ok = await ejecutar(() => nueva ? sb.from('tesoreria_entradas').insert(fila) : sb.from('tesoreria_entradas').update(fila).eq('id', entrada.id),
       nueva ? `Entrada de ${dinero(monto)} registrada.` : 'Cambios guardados.');
     if (!ok) return;
-    if (otra) setF({ ...vacio, fecha: f.fecha, tipo: f.tipo, metodo_id: f.metodo_id, quien: '' });
+    if (otra) setF({ ...vacio, fecha: f.fecha, tipo: f.tipo, metodo_id: f.metodo_id, quien: '', donante: '' });
+    if (nombreSinCuenta) lista.recargar();
     guardado(otra);
   };
   const borrar = async () => {
@@ -112,11 +127,13 @@ export function FormEntrada({ d, p, cat, entrada, cerrar, guardado }) {
         <select id="ent-quien" required value=${f.quien} onChange=${set('quien')}>
           <option value="">Elegir persona…</option>
           <option value=${ANON}>${ANONIMO}</option>
-          <option value=${OTRA}>Otra persona (no tiene cuenta)…</option>
-          <optgroup label="Miembros">${personas.map((x) => html`<option value=${x.id}>${x.nombre}</option>`)}</optgroup>
+          <option value=${OTRA}>Persona nueva sin cuenta (escribir nombre)…</option>
+          <optgroup label="Miembros con cuenta">${personas.map((x) => html`<option value=${x.id}>${x.nombre}</option>`)}</optgroup>
+          ${donantes.length > 0 && html`<optgroup label="Sin cuenta todavía">${donantes.map((x) => html`<option value=${SIN_CUENTA + x}>${x}</option>`)}</optgroup>`}
         </select><//>
-      ${f.quien === OTRA && html`<${Campo} id="ent-donante" etiqueta="Nombre de la persona">
-        <input id="ent-donante" maxlength="120" value=${f.donante} onInput=${set('donante')} /><//>`}
+      ${f.quien === OTRA && html`<${Campo} id="ent-donante" etiqueta="Nombre de la persona" ayuda="Si ya aparece en la lista, elígelo de ahí para no repetirlo.">
+        <input id="ent-donante" maxlength="120" list="ent-donantes" autocomplete="off" value=${f.donante} onInput=${set('donante')} />
+        <datalist id="ent-donantes">${donantes.map((x) => html`<option value=${x} />`)}</datalist><//>`}
       <div class="fila-campos">
         <${Campo} id="ent-tipo" etiqueta="Tipo" ancho="1 1 9rem">
           <select id="ent-tipo" value=${f.tipo} onChange=${set('tipo')}>${Object.entries(TIPOS).map(([v, x]) => html`<option value=${v}>${x}</option>`)}</select><//>
