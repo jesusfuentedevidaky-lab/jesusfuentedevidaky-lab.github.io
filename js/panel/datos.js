@@ -9,7 +9,7 @@ export async function cargarBase(miId) {
     sb.from('ministerios').select('id,clave,nombre,descripcion,orden').order('orden'),
     sb.from('areas').select('id,ministerio_id,nombre,descripcion').order('nombre'),
     sb.from('integrantes').select('id,persona_id,ministerio_id,area_id,rol'),
-    sb.from('personas').select('id,nombre,correo,telefono,estado,creado_en').order('nombre'),
+    sb.from('personas').select('id,nombre,correo,telefono,estado,creado_en,fecha_nacimiento,acerca,foto_url').order('nombre'),
     sb.from('habilidades').select('id,nombre,ministerio_id').order('nombre'),
     sb.from('persona_habilidades').select('persona_id,habilidad_id,confirmada'),
     sb.from('directorio').select('id,nombre,foto_url'),

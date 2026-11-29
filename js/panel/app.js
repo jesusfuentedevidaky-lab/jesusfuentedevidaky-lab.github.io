@@ -9,6 +9,7 @@ import { Inicio } from './inicio.js';
 import { Calendario } from './calendario.js';
 import { Supervision } from './supervision.js';
 import { Administracion } from './admin.js';
+import { Retrato } from './retrato.js';
 import { Perfil } from './perfil.js';
 import { Comunidad } from './comunidad.js';
 import { Biblia } from './biblia.js';
@@ -101,7 +102,7 @@ function App({ sesion }) {
       <div class="contenedor barra__fila">
         <a class="marca" href="./"><img src="img/logo.webp" alt="" width="40" height="40" /><span>Jesús<small>Fuente de Vida</small></span></a>
         <button class="barra__menu" aria-expanded=${menu} aria-controls="nav-panel" onClick=${() => setMenu(!menu)}>Menú</button>
-        <a class="barra__usuario" href="#perfil" title="Mi perfil">${d.yo.nombre.split(' ')[0]}${p.admin ? ' · Admin' : p.pastora ? ' · Pastora' : p.pastor ? ' · Pastor' : ''}</a>
+        <a class="barra__usuario" href="#perfil" title="Mi perfil"><${Retrato} d=${d} id=${d.yo.id} tam="p" /><span class="barra__usuario-nombre">${d.yo.nombre.split(' ')[0]}${p.admin ? ' · Admin' : p.pastora ? ' · Pastora' : p.pastor ? ' · Pastor' : ''}</span></a>
         <button class="barra__salir" onClick=${salir}>Salir</button>
       </div>
       <nav id="nav-panel" class=${`contenedor pestanas ${menu ? 'pestanas--abiertas' : ''}`} aria-label="Secciones del panel">

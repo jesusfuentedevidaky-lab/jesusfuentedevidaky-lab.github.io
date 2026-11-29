@@ -1,12 +1,17 @@
 // Mi perfil (nombre, teléfono, cumpleaños, habilidades) y la vista de habilidades del equipo para líderes.
-import { html, useState, ejecutar, Campo , avisar } from './ui.js';
-import { sb } from '../conexion.js';
+import { html, useState, useRef, ejecutar, Campo , avisar, toast, confirmar } from './ui.js';
+import { sb, mensajeError } from '../conexion.js';
+import { Retrato, subirFotoPerfil, quitarFotoPerfil } from './retrato.js';
 import { nombreDe } from './datos.js';
 import { telefonoWa } from './whatsapp.js';
 
 export function Perfil({ d, recargar }) {
   const [f, setF] = useState({ nombre: d.yo.nombre, telefono: d.yo.telefono || '', fecha_nacimiento: d.yo.fecha_nacimiento || '',
-    avisos_whatsapp: !!d.yo.avisos_whatsapp });
+    avisos_whatsapp: !!d.yo.avisos_whatsapp, acerca: d.yo.acerca || '' });
+  const [subiendo, setSubiendo] = useState(false);
+  const elegir = useRef();
+  const cambiarFoto = async (e) => { const a = e.target.files?.[0]; e.target.value = ''; if (!a) return; setSubiendo(true); try { await subirFotoPerfil(d.yo, a); toast('Foto de perfil guardada.'); await recargar(); } catch (err) { avisar(mensajeError(err)); } finally { setSubiendo(false); } };
+  const quitarFoto = async () => { if (!await confirmar('¿Quitar tu foto de perfil?')) return; setSubiendo(true); try { await quitarFotoPerfil(d.yo); toast('Foto quitada.'); await recargar(); } catch (err) { avisar(mensajeError(err)); } finally { setSubiendo(false); } };
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const telOk = !f.telefono.trim() || telefonoWa(f.telefono);
   const mias = d.personaHab.filter((h) => h.persona_id === d.yo.id);
@@ -19,6 +24,7 @@ export function Perfil({ d, recargar }) {
     if (f.avisos_whatsapp && !f.telefono.trim()) return avisar('Para recibir avisos por WhatsApp, escribe tu teléfono.');
     const cambios = { nombre: f.nombre.trim(), telefono: f.telefono.trim() || null, fecha_nacimiento: f.fecha_nacimiento || null };
     if ('avisos_whatsapp' in d.yo) cambios.avisos_whatsapp = f.avisos_whatsapp;
+    if ('acerca' in d.yo) cambios.acerca = f.acerca.trim() || null;
     ejecutar(() => sb.from('personas').update(cambios).eq('id', d.yo.id), 'Perfil guardado.', recargar);
   };
   const alternar = (h) => {
@@ -49,11 +55,13 @@ export function Perfil({ d, recargar }) {
     <div class="rejilla rejilla--dos">
       <div class="bloque">
         <h2>Mis datos</h2>
+        <div class="mi-foto"><${Retrato} d=${d} id=${d.yo.id} tam="g" ampliar /><div class="mi-foto__acciones"><button class="boton boton--borde-oscuro mini" type="button" disabled=${subiendo} onClick=${() => elegir.current.click()}>${subiendo ? 'Subiendo…' : d.yo.foto_url ? 'Cambiar foto' : 'Poner foto de perfil'}</button>${d.yo.foto_url && html`<button class="enlace" type="button" disabled=${subiendo} onClick=${quitarFoto}>Quitar foto</button>`}<p class="ayuda">La verán los hermanos junto a tu nombre. Es opcional.</p></div><input ref=${elegir} type="file" accept="image/*" hidden onChange=${cambiarFoto} /></div>
         <form class="formulario formulario--plano" onSubmit=${guardar}>
           <${Campo} id="pf-nombre" etiqueta="Nombre completo"><input id="pf-nombre" required maxlength="120" value=${f.nombre} onInput=${set('nombre')} /><//>
           <${Campo} id="pf-tel" etiqueta="Teléfono" ayuda=${telOk ? 'Lo ven tus líderes y los pastores. Si no es de EE. UU., ponlo con código de país.' : 'Faltan dígitos: escribe los 10 números (ej.: 502 555 1234).'}><input id="pf-tel" type="tel" maxlength="30" autocomplete="tel" placeholder="502 555 1234" value=${f.telefono} onInput=${set('telefono')} aria-invalid=${!telOk} /><//>
           <label class="casilla"><input type="checkbox" checked=${f.avisos_whatsapp} onChange=${set('avisos_whatsapp')} /> Avisarme por WhatsApp cuando me asignen a un ensayo, culto o turno, o si cambia o se cancela</label>
           <${Campo} id="pf-nac" etiqueta="Cumpleaños" ayuda="Para celebrarte en la iglesia."><input id="pf-nac" type="date" value=${f.fecha_nacimiento} onInput=${set('fecha_nacimiento')} /><//>
+          <${Campo} id="pf-acerca" etiqueta="Sobre mí" ayuda="Lo que te gusta, a qué te dedicas, cómo te gusta servir. Lo ven tus líderes y los pastores."><textarea id="pf-acerca" rows="3" maxlength="600" value=${f.acerca} onInput=${set('acerca')}></textarea><//>
           <p class="ayuda">Correo: ${d.yo.correo}</p>
           <div class="acciones-form"><button class="boton boton--principal" type="submit">Guardar</button></div>
         </form>

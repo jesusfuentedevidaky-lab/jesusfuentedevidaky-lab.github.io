@@ -3,6 +3,7 @@
 import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
+import { PersonaFila } from './retrato.js';
 
 const TEXTOS = {
   oracion: { titulo: 'Peticiones de oración', vacio: 'No hay peticiones de oración. Cuando alguien escriba desde la página, aparecerá aquí.', atender: 'Marcar como orada' },
@@ -44,7 +45,8 @@ export function Solicitudes({ d, p, tipo, m = null, seguimientoEn = null }) {
       : c.datos.length === 0 ? html`<p class="vacio">${estado === 'nueva' ? t.vacio : 'Nada por aquí todavía.'}</p>`
       : html`<ul class="peticiones">${c.datos.map((x) => html`<li class="peticion" key=${x.id}>
           <p class="peticion__texto">${x.mensaje}</p>
-          <p class="fila__detalle">${x.nombre || 'Anónimo'}${x.contacto ? ` · ${x.contacto}` : ''} · ${fmt.fechaHora.format(new Date(x.creado_en))}
+          ${x.persona_id ? html`<p class="peticion__quien"><${PersonaFila} d=${d} id=${x.persona_id} lider /></p>` : html`<p class="peticion__quien"><span class="persona-fila"><span class="retrato retrato--m"><span aria-hidden="true">${(x.nombre || '?').trim()[0]?.toUpperCase() || '?'}</span></span><span>${x.nombre || 'Anónimo'}</span></span></p>`}
+          <p class="fila__detalle">${x.contacto ? `${x.contacto} · ` : ''}${fmt.fechaHora.format(new Date(x.creado_en))}
             ${tipo === 'voluntario' && !m && x.ministerio_id ? ` · ${d.ministerios.find((y) => y.id === x.ministerio_id)?.nombre}` : ''}</p>
           <p class="peticion__chips">
             ${tipo === 'oracion' && x.privada && html`<span class="chip chip--pendiente">Privada: no mencionar en el culto</span>`}

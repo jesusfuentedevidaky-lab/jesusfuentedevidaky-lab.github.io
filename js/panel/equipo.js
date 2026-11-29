@@ -2,6 +2,7 @@
 import { html, useState, ejecutar, confirmar } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
+import { PersonaFila } from './retrato.js';
 
 export function Equipo({ d, p, m, recargar }) {
   const esLiderM = p.admin || p.lideraMinisterio(m.id);
@@ -19,7 +20,7 @@ export function Equipo({ d, p, m, recargar }) {
   return html`
     <div class="bloque">
       <h2>Equipo del ministerio</h2>
-      <${ListaEquipo} d=${d} filas=${generales} puedeQuitar=${(i) => p.admin || (esLiderM && i.rol === 'servidor')} recargar=${recargar} />
+      <${ListaEquipo} d=${d} filas=${generales} lider=${p.veTodo || p.lideraMinisterio(m.id) || d.integrantes.some((x) => x.persona_id === d.yo.id && x.ministerio_id === m.id && x.area_id && x.rol === 'lider')} puedeQuitar=${(i) => p.admin || (esLiderM && i.rol === 'servidor')} recargar=${recargar} />
       ${esLiderM && html`<${AgregarPersona} d=${d} recargar=${recargar} ministerioId=${m.id} areaId=${null} roles=${['servidor']} />`}
     </div>
     <div class="bloque">
@@ -68,18 +69,18 @@ function Area({ d, p, a, esLiderM, recargar }) {
             <button class="boton boton--borde-oscuro mini" onClick=${() => setEditando(true)}>Renombrar</button>
             <button class="boton boton--peligro mini" onClick=${borrar}>Borrar</button></span>`}
         </h3>`}
-    <${ListaEquipo} d=${d} filas=${filas} puedeQuitar=${(i) => esLiderM || (puedeAgregar && i.rol === 'servidor')} recargar=${recargar} />
+    <${ListaEquipo} d=${d} filas=${filas} lider=${esLiderM || p.lideraArea(a.id)} puedeQuitar=${(i) => esLiderM || (puedeAgregar && i.rol === 'servidor')} recargar=${recargar} />
     ${puedeAgregar && html`<${AgregarPersona} d=${d} recargar=${recargar} ministerioId=${a.ministerio_id} areaId=${a.id}
       roles=${esLiderM ? ['servidor', 'lider'] : ['servidor']} />`}
   </div>`;
 }
 
-export function ListaEquipo({ d, filas, puedeQuitar = () => false, recargar }) {
+export function ListaEquipo({ d, filas, puedeQuitar = () => false, recargar, lider = false }) {
   if (filas.length === 0) return html`<p class="vacio">Nadie asignado todavía.</p>`;
   const orden = [...filas].sort((x, y) => (x.rol === 'lider' ? 0 : 1) - (y.rol === 'lider' ? 0 : 1)
     || nombreDe(d, x.persona_id).localeCompare(nombreDe(d, y.persona_id)));
   return html`<ul class="filas">${orden.map((i) => html`<li class="fila" key=${i.id}>
-    <span class="fila__datos fila__nombre">${nombreDe(d, i.persona_id)}</span>
+    <span class="fila__datos fila__nombre"><${PersonaFila} d=${d} id=${i.persona_id} lider=${lider} /></span>
     <span class="chip ${i.rol === 'lider' ? 'chip--lider' : ''}">${i.rol === 'lider' ? 'Líder' : 'Servidor'}</span>
     ${puedeQuitar(i) && html`<button class="boton boton--peligro mini"
       onClick=${async () => await confirmar(`¿Quitar a ${nombreDe(d, i.persona_id)}?`) && ejecutar(() => sb.from('integrantes').delete().eq('id', i.id), 'Persona quitada.', recargar)}>Quitar</button>`}

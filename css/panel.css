@@ -27,7 +27,7 @@
 
 @media (max-width: 760px) {
   .barra__menu { display: inline-block; }
-  .barra__usuario { display: none; }
+  .barra__usuario-nombre { display: none; }
   .pestanas { display: none; flex-direction: column; align-items: stretch; padding-bottom: .75rem; }
   .pestanas--abiertas { display: flex; }
   .pestanas a { border-bottom: 0; border-left: 3px solid transparent; padding: .7rem .9rem; }
@@ -638,3 +638,34 @@
 .permisos-area h3 { margin: 0; font-size: 1.05rem; }
 .permisos-lista { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .45rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
 .permisos-lista li { display: grid; gap: .1rem; }
+
+/* ---------- Fotos de perfil ---------- */
+.retrato { flex: none; display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden; background: #dfe8f3; color: #1e4f80; font: 700 .8rem var(--sans); width: 2.25rem; height: 2.25rem; padding: 0; border: 0; vertical-align: middle; }
+.retrato img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.retrato--p { width: 1.9rem; height: 1.9rem; font-size: .72rem; box-shadow: 0 0 0 2px rgba(255,255,255,.55); }
+.retrato--g { width: 6.5rem; height: 6.5rem; font-size: 1.8rem; }
+.retrato--boton { cursor: zoom-in; }
+.retrato--boton:hover { box-shadow: 0 0 0 3px var(--agua); }
+.retrato--boton:focus-visible { outline: 3px solid var(--agua); outline-offset: 2px; }
+.barra__usuario { display: inline-flex; align-items: center; gap: .5rem; }
+.persona-fila { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; }
+.nombre-persona { background: none; border: 0; padding: 0; font: inherit; color: inherit; font-weight: 600; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(20,43,64,.3); text-underline-offset: 3px; }
+.nombre-persona:hover { text-decoration-color: currentColor; }
+.peticion__quien { margin: 0 0 .35rem; }
+.mi-foto { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.mi-foto__acciones { display: grid; gap: .35rem; justify-items: start; }
+.mi-foto__acciones .ayuda { margin: 0; }
+.foto-grande { border: 0; padding: 1rem; background: transparent; max-width: 100vw; max-height: 100dvh; text-align: center; color: #fff; }
+.foto-grande::backdrop { background: rgba(8,14,28,.9); }
+.foto-grande img { width: min(80vw, 28rem); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; display: block; margin: 0 auto; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.foto-grande__nombre { font: 600 1.2rem var(--serif); margin: 1rem 0 .75rem; }
+.perfil-persona { display: grid; gap: 1.1rem; }
+.perfil-persona__cabeza { display: flex; align-items: center; gap: 1.1rem; }
+.perfil-persona__nombre { font: 600 1.4rem/1.2 var(--serif); margin: 0 0 .3rem; }
+.perfil-persona__chips { margin: 0 0 .3rem; }
+.perfil-persona h4 { font: 700 .95rem var(--sans); margin: 0 0 .35rem; color: var(--tinta); }
+.perfil-persona__acerca { white-space: pre-line; margin: 0; }
+.perfil-persona__lista { margin: 0; padding-left: 1.1rem; }
+.perfil-persona__datos { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0; }
+.perfil-persona__datos dt { font-weight: 600; }
+.perfil-persona__datos dd { margin: 0; overflow-wrap: anywhere; }

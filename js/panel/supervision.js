@@ -95,9 +95,9 @@ function Equipos({ d }) {
       const areas = d.areas.filter((a) => a.ministerio_id === m.id);
       return html`<div class="bloque" key=${m.id}>
         <h2>${m.nombre} <span class="contador">${new Set(del.map((i) => i.persona_id)).size}</span></h2>
-        <${ListaEquipo} d=${d} filas=${del.filter((i) => !i.area_id)} />
+        <${ListaEquipo} d=${d} filas=${del.filter((i) => !i.area_id)} lider />
         ${areas.map((a) => html`<div class="area" key=${a.id}><h3>${a.nombre}</h3>
-          <${ListaEquipo} d=${d} filas=${del.filter((i) => i.area_id === a.id)} /></div>`)}
+          <${ListaEquipo} d=${d} filas=${del.filter((i) => i.area_id === a.id)} lider /></div>`)}
       </div>`;
     })}
   </div>`;
