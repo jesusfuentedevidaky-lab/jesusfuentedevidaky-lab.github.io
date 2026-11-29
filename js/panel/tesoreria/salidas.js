@@ -82,7 +82,9 @@ export function FormSalida({ d, p, cat, salida, cerrar, guardado }) {
     e.preventDefault();
     const monto = Math.round(Number(String(f.monto).replace(',', '.')) * 100) / 100;
     if (!(monto > 0)) return avisar('Escribe una cantidad mayor que cero.');
-    const fila = { ...f, monto, cuenta_id: null, concepto: f.concepto.trim(), ministerio_id: f.ministerio_id || null,
+    // Si el método no cambió, la salida se queda en su cuenta (los registros viejos están en Caja).
+    const cuenta_id = !nueva && f.metodo_id === salida.metodo_id ? salida.cuenta_id : null;
+    const fila = { ...f, monto, cuenta_id, concepto: f.concepto.trim(), ministerio_id: f.ministerio_id || null,
       pagado_a: f.pagado_a.trim() || null, referencia: f.referencia.trim() || null, notas: f.notas.trim() || null };
     const ok = await ejecutar(() => nueva ? sb.from('tesoreria_salidas').insert(fila) : sb.from('tesoreria_salidas').update(fila).eq('id', salida.id),
       nueva ? `Salida de ${dinero(monto)} registrada.` : 'Cambios guardados.');

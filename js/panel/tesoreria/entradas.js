@@ -81,7 +81,9 @@ export function FormEntrada({ d, p, cat, entrada, cerrar, guardado }) {
     if (!(monto > 0)) return avisar('Escribe una cantidad mayor que cero.');
     if (!f.quien) return avisar('Elige quién dio el dinero.');
     if (f.quien === OTRA && !f.donante.trim()) return avisar('Escribe el nombre de la persona.');
-    const fila = { fecha: f.fecha, tipo: f.tipo, monto, metodo_id: f.metodo_id, cuenta_id: null,
+    // Si el método no cambió, la entrada se queda en su cuenta (los registros viejos están en Caja).
+    const cuenta_id = !nueva && f.metodo_id === entrada.metodo_id ? entrada.cuenta_id : null;
+    const fila = { fecha: f.fecha, tipo: f.tipo, monto, metodo_id: f.metodo_id, cuenta_id,
       persona_id: [OTRA, ANON].includes(f.quien) ? null : f.quien,
       donante: f.quien === OTRA ? f.donante.trim() : null,
       referencia: f.referencia.trim() || null, notas: f.notas.trim() || null };
