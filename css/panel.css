@@ -669,3 +669,8 @@
 .perfil-persona__datos { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0; }
 .perfil-persona__datos dt { font-weight: 600; }
 .perfil-persona__datos dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- Vista de miembro (solo administración) ---------- */
+.vista-miembro { background: #fff4d6; border-bottom: 1px solid #ecd9a0; color: var(--tinta); }
+.vista-miembro__fila { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .6rem; padding-bottom: .6rem; flex-wrap: wrap; }
+.vista-miembro__fila p { margin: 0; font-size: .92rem; flex: 1 1 20rem; }

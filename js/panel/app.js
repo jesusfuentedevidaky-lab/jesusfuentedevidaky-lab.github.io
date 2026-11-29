@@ -48,8 +48,22 @@ function Ministerio({ d, p, m, herramienta, ir, recargar }) {
   </section>`;
 }
 
+// Lo que vería un miembro aprobado sin cargos ni ministerio: sin sus cargos ni equipos,
+// y de los demás solo nombre y foto (como el directorio).
+function comoMiembro(d) {
+  const yo = d.yo.id;
+  return {
+    ...d,
+    cargos: d.cargos.filter((c) => c.persona_id !== yo),
+    integrantes: d.integrantes.filter((i) => i.persona_id !== yo),
+    personaHab: d.personaHab.filter((x) => x.persona_id === yo),
+    personas: d.personas.filter((x) => x.estado === 'aprobado' || x.id === yo)
+      .map((x) => x.id === yo ? x : { id: x.id, nombre: x.nombre, foto_url: x.foto_url, estado: 'aprobado' }),
+  };
+}
+
 function App({ sesion }) {
-  const [d, setD] = useState(null);
+  let [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const [ruta, setRuta] = useState(leerRuta);
   const [menu, setMenu] = useState(false);
@@ -73,12 +87,17 @@ function App({ sesion }) {
   if (!d) return html`<p class="panel__cargando">Cargando tu panel…</p>`;
   if (d.yo.estado !== 'aprobado') return html`<${Espera} yo=${d.yo} salir=${salir} />`;
 
-  const p = calcularPermisos(d);
+  const real = calcularPermisos(d);
   // La cuenta de administración no entra sin el segundo paso (la base de datos tampoco le da poderes sin él).
-  if (p.admin && nivel === null) return html`<p class="panel__cargando">Cargando tu panel…</p>`;
-  if (p.admin && nivel !== 'aal2') {
+  if (real.admin && nivel === null) return html`<p class="panel__cargando">Cargando tu panel…</p>`;
+  if (real.admin && nivel !== 'aal2') {
     return html`<${DosPasos} yo=${d.yo} salir=${salir} listo=${async () => { setNivel(await nivelSesion()); recargar(); }} /><${Toast} />`;
   }
+  // Vista previa solo para la administración: el panel como lo ve un miembro aprobado sin ministerio.
+  const vistaMiembro = real.admin && sessionStorage.getItem('vistaMiembro') === '1';
+  const cambiarVista = (si) => { si ? sessionStorage.setItem('vistaMiembro', '1') : sessionStorage.removeItem('vistaMiembro'); location.hash = 'inicio'; setRuta(['inicio']); };
+  if (vistaMiembro) d = comoMiembro(d);
+  const p = vistaMiembro ? calcularPermisos(d) : real;
   const misMinisterios = d.ministerios.filter((m) => p.pertenece(m.id));
   const otros = p.veTodo ? d.ministerios.filter((m) => !p.pertenece(m.id)) : [];
   const [seccion = 'inicio', clave, herramienta] = ruta;
@@ -110,9 +129,13 @@ function App({ sesion }) {
         ${otros.length > 0 && html`<select class="pestanas__otros" aria-label="Ver otro ministerio" value=${mActual && !p.pertenece(mActual.id) ? mActual.clave : ''}
           onChange=${(e) => e.target.value && ir(`m/${e.target.value}`)}>
           <option value="">Otros ministerios…</option>${otros.map((m) => html`<option value=${m.clave}>${m.nombre}</option>`)}</select>`}
+        ${real.admin && !vistaMiembro && html`<button class="pestanas__otros" type="button" onClick=${() => cambiarVista(true)}>Ver como miembro</button>`}
         <a href="#perfil" aria-current=${seccion === 'perfil' ? 'page' : null}>Mi perfil</a>
       </nav>
     </header>
+    ${vistaMiembro && html`<div class="vista-miembro" role="status"><div class="contenedor vista-miembro__fila">
+      <p><b>Vista de miembro.</b> Así ve el panel una persona aprobada que no pertenece a ningún ministerio. Lo que muestran el calendario y los avisos todavía sale de tu cuenta, así que ahí puede verse algo de más.</p>
+      <button class="boton boton--principal mini" type="button" onClick=${() => cambiarVista(false)}>Volver a mi vista</button></div></div>`}
     <main id="contenido" tabindex="-1">
       ${mActual ? html`<${Ministerio} key=${mActual.id} d=${d} p=${p} m=${mActual} herramienta=${herramienta} ir=${ir} recargar=${recargar} />`
         : seccion === 'calendario' ? html`<${Calendario} d=${d} p=${p} />`
