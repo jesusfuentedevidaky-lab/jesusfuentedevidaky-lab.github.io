@@ -85,6 +85,12 @@ export function FormEntrada({ d, p, cat, entrada, cerrar, guardado }) {
   const [nuevoMetodo, setNuevoMetodo] = useState(null);
   const soloVer = !p.editaTesoreria;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  // El efectivo de la cesta casi siempre es ofrenda en efectivo: se llena solo y se puede cambiar.
+  const efectivo = metodos.find((x) => cat.datos.cuentas.find((c) => c.id === x.cuenta_id)?.tipo === 'efectivo');
+  const elegirQuien = (e) => {
+    const quien = e.target.value;
+    setF(quien === ANON && nueva ? { ...f, quien, tipo: 'ofrenda', metodo_id: efectivo?.id || f.metodo_id } : { ...f, quien });
+  };
 
   const guardar = async (otra) => {
     const monto = Math.round(Number(String(f.monto).replace(',', '.')) * 100) / 100;
@@ -124,8 +130,8 @@ export function FormEntrada({ d, p, cat, entrada, cerrar, guardado }) {
     <form class="formulario formulario--plano" onSubmit=${(e) => { e.preventDefault(); guardar(false); }}>
       <fieldset disabled=${soloVer} class="sin-borde">
       <${Campo} id="ent-quien" etiqueta="¿Quién dio?">
-        <select id="ent-quien" required value=${f.quien} onChange=${set('quien')}>
-          <option value="">Elegir persona…</option>
+        <select id="ent-quien" required value=${f.quien} onChange=${elegirQuien}>
+          <option value="">Elegir…</option>
           <option value=${ANON}>${ANONIMO}</option>
           <option value=${OTRA}>Persona nueva sin cuenta (escribir nombre)…</option>
           <optgroup label="Miembros con cuenta">${personas.map((x) => html`<option value=${x.id}>${x.nombre}</option>`)}</optgroup>

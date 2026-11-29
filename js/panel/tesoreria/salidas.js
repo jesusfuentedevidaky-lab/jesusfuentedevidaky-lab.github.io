@@ -1,7 +1,7 @@
 // Salidas de dinero: para qué fue, qué ministerio lo gastó, cuánto y de qué cuenta salió.
 import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, confirmar, avisar } from '../ui.js';
 import { sb } from '../../conexion.js';
-import { CATEGORIAS, dinero, suma, fecha, hoy, mesActual, nombreMes, rangoMes, useCatalogos, nombrePor, nombreMinisterio, descargarCSV } from './comun.js';
+import { CATEGORIAS, dinero, suma, fecha, hoy, mesActual, nombreMes, rangoMes, useCatalogos, nombrePor, nombreMinisterio, descargarCSV, leerSaldos } from './comun.js';
 import { Cambios } from './historial.js';
 
 const GENERAL = '__general';
@@ -77,6 +77,15 @@ export function FormSalida({ d, p, cat, salida, cerrar, guardado }) {
   });
   const soloVer = !p.editaTesoreria;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const saldos = useConsulta(() => leerSaldos(), []);
+  const cuentaDe = (m) => cat.datos.cuentas.find((c) => c.id === m?.cuenta_id);
+  // Opción legible: primero la cuenta de donde sale el dinero, luego el método si no es obvio.
+  const etiqueta = (m) => { const c = cuentaDe(m); if (!c) return m.nombre; return c.tipo === 'efectivo' ? `${c.nombre}` : `${c.nombre} · ${m.nombre}`; };
+  const metodoElegido = metodos.find((x) => x.id === f.metodo_id);
+  const cuentaElegida = !nueva && f.metodo_id === salida.metodo_id
+    ? cat.datos.cuentas.find((c) => c.id === salida.cuenta_id) : cuentaDe(metodoElegido);
+  const disponible = cuentaElegida && saldos.datos ? (saldos.datos[cuentaElegida.id] || 0) + (nueva ? 0 : Number(salida.monto || 0) * (salida.cuenta_id === cuentaElegida.id ? 1 : 0)) : null;
+  const montoNum = Number(String(f.monto).replace(',', '.')) || 0;
 
   const guardar = async (e) => {
     e.preventDefault();
@@ -111,10 +120,12 @@ export function FormSalida({ d, p, cat, salida, cerrar, guardado }) {
         <${Campo} id="sal-monto" etiqueta="Cantidad (USD)" ancho="1 1 8rem">
           <input id="sal-monto" required inputmode="decimal" type="number" min="0.01" step="0.01" value=${f.monto} onInput=${set('monto')} /><//>
         <${Campo} id="sal-fecha" etiqueta="Fecha" ancho="1 1 9rem"><input id="sal-fecha" type="date" required value=${f.fecha} onInput=${set('fecha')} /><//>
-        <${Campo} id="sal-metodo" etiqueta="Pagado con" ancho="1 1 10rem">
+        <${Campo} id="sal-metodo" etiqueta="¿De dónde sale el dinero?" ancho="1 1 12rem">
           <select id="sal-metodo" required value=${f.metodo_id} onChange=${set('metodo_id')}>
-            ${metodos.map((x) => html`<option value=${x.id}>${x.nombre} → ${nombrePor(cat.datos.cuentas, x.cuenta_id)}</option>`)}</select><//>
+            ${metodos.map((x) => html`<option value=${x.id}>${etiqueta(x)}</option>`)}</select><//>
       </div>
+      ${disponible !== null && html`<p class="ayuda">Hay ${dinero(disponible)} en ${cuentaElegida.nombre}.${montoNum > disponible
+        ? html` <b class="cifras--alerta">Con esta salida quedaría en ${dinero(disponible - montoNum)}.</b>` : ''}</p>`}
       <div class="fila-campos">
         <${Campo} id="sal-a" etiqueta="Pagado a (opcional)"><input id="sal-a" maxlength="120" placeholder="Tienda o persona" value=${f.pagado_a} onInput=${set('pagado_a')} /><//>
         <${Campo} id="sal-ref" etiqueta="Recibo o referencia (opcional)"><input id="sal-ref" maxlength="120" value=${f.referencia} onInput=${set('referencia')} /><//>

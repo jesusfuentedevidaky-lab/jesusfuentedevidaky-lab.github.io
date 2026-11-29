@@ -55,7 +55,7 @@ export async function leerSaldos(hasta = null) {
 }
 
 export const nombrePor = (lista, id) => lista.find((x) => x.id === id)?.nombre || '—';
-export const ANONIMO = 'Anónimo / ofrenda general';
+export const ANONIMO = 'Efectivo suelto (cesta, sin nombre)';
 export const donanteDe = (d, e) => e.persona_id ? nombreDe(d, e.persona_id) : (e.donante || ANONIMO);
 export const nombreMinisterio = (d, id) => id ? (d.ministerios.find((m) => m.id === id)?.nombre || 'Ministerio') : 'Gasto general';
 
