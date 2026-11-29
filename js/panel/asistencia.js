@@ -17,7 +17,7 @@ export function Asistencia({ d, p, m, textos = {} }) {
   if (c.error) return html`<${ErrorCarga} error=${c.error} reintentar=${c.recargar} />`;
   if (!c.datos) return html`<${Cargando} />`;
   const { filas, acts } = c.datos;
-  const puede = p.admin || p.pertenece(m.id);
+  const puede = p.puede(m.id, 'asistencia');
 
   // Agrupar por fecha para ver el total de cada día.
   const porFecha = {};
@@ -65,7 +65,7 @@ export function Asistencia({ d, p, m, textos = {} }) {
     ${fechas.length === 0 ? html`<p class="vacio">Todavía no hay asistencia anotada.</p>` : html`<div class="tabla-envoltura"><table class="tabla">
       <thead><tr><th>Fecha</th><th>Grupo</th><th>Cuántos</th><th>Nuevos</th><th><span class="solo-lectores">Acciones</span></th></tr></thead>
       <tbody>${filas.map((x) => html`<tr key=${x.id}><td>${fmt.diaCorto.format(new Date(`${x.fecha}T12:00`))}</td><td>${x.grupo}</td><td><b>${x.cantidad}</b></td><td>${x.nuevos || '—'}</td>
-        <td>${(x.registrado_por === d.yo.id || p.gestiona(m.id)) && html`<button class="enlace enlace--peligro" onClick=${async () => await confirmar('¿Borrar este conteo?') && ejecutar(() => sb.from('asistencia').delete().eq('id', x.id), 'Borrado.', c.recargar)}>Borrar</button>`}</td></tr>`)}</tbody>
+        <td>${p.puede(m.id, 'asistencia') && html`<button class="enlace enlace--peligro" onClick=${async () => await confirmar('¿Borrar este conteo?') && ejecutar(() => sb.from('asistencia').delete().eq('id', x.id), 'Borrado.', c.recargar)}>Borrar</button>`}</td></tr>`)}</tbody>
     </table></div>`}
   </div>`;
 }

@@ -40,7 +40,7 @@ export function Equipo({ d, p, m, recargar }) {
 
 function Area({ d, p, a, esLiderM, recargar }) {
   const filas = d.integrantes.filter((i) => i.area_id === a.id);
-  const puedeAgregar = esLiderM || p.lideraArea(a.id);
+  const puedeAgregar = esLiderM || (p.lideraArea(a.id) && p.areaTiene(a.id, 'equipo'));
   const [editando, setEditando] = useState(false);
   const [nombre, setNombre] = useState(a.nombre);
 

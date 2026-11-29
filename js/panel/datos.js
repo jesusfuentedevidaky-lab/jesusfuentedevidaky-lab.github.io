@@ -13,9 +13,10 @@ export async function cargarBase(miId) {
     sb.from('habilidades').select('id,nombre,ministerio_id').order('nombre'),
     sb.from('persona_habilidades').select('persona_id,habilidad_id,confirmada'),
     sb.from('directorio').select('id,nombre,foto_url'),
+    sb.from('area_permisos').select('area_id,permiso'),
   ]);
   if (r[0].error) throw r[0].error;
-  const [yo, cargos, ministerios, areas, integrantes, completas, habilidades, personaHab, directorio] = r.map((x) => x.data || []);
+  const [yo, cargos, ministerios, areas, integrantes, completas, habilidades, personaHab, directorio, areaPermisos] = r.map((x) => x.data || []);
   // Une el directorio (nombres de todos) con los datos completos que la persona puede ver.
   const porId = new Map(directorio.map((x) => [x.id, { ...x, estado: 'aprobado' }]));
   completas.forEach((x) => porId.set(x.id, { ...porId.get(x.id), ...x }));
@@ -30,6 +31,7 @@ export async function cargarBase(miId) {
     personas,
     habilidades,
     personaHab,
+    areaPermisos,
   };
 }
 
@@ -41,21 +43,25 @@ export function calcularPermisos(d) {
   const pastor = pastora || mios.includes('pastor');
   const lideraMinisterio = (m) => misInt.some((i) => i.ministerio_id === m && !i.area_id && i.rol === 'lider');
   const lideraArea = (a) => misInt.some((i) => i.area_id === a && i.rol === 'lider');
-  const gestiona = (m) => admin || misInt.some((i) => i.ministerio_id === m && i.rol === 'lider');
+  // Igual que la base de datos: gestiona el admin y el líder del ministerio; un líder de área
+  // solo hace lo que el líder del ministerio le permitió a su área (area_permisos).
+  const gestiona = (m) => admin || lideraMinisterio(m);
+  const areaTiene = (a, permiso) => (d.areaPermisos || []).some((x) => x.area_id === a && x.permiso === permiso);
+  const puede = (m, permiso) => gestiona(m) || misInt.some((i) => i.ministerio_id === m && i.area_id && i.rol === 'lider' && areaTiene(i.area_id, permiso));
   const pertenece = (m) => misInt.some((i) => i.ministerio_id === m);
   const clave = (c) => d.ministerios.find((m) => m.clave === c)?.id;
   const perteneceClave = (c) => pertenece(clave(c));
   return {
     admin, pastor, pastora, veTodo: admin || pastor, misInt,
-    lideraMinisterio, lideraArea, gestiona, pertenece, clave, perteneceClave,
-    esLider: misInt.some((i) => i.rol === 'lider'),
+    lideraMinisterio, lideraArea, gestiona, pertenece, clave, perteneceClave, puede, areaTiene,
+    esLider: admin || misInt.some((i) => i.rol === 'lider' && (!i.area_id || areaTiene(i.area_id, 'equipo'))),
     veCanciones: admin || pastor || ['alabanza', 'audiovisuales', 'danza'].some(perteneceClave),
-    editaCanciones: admin || ['alabanza', 'audiovisuales'].some(perteneceClave),
-    eligeCanciones: (actividad) => gestiona(actividad.ministerio_id) || gestiona(clave('alabanza')),
-    editaInventario: (m) => gestiona(m) || gestiona(clave('servicio')),
+    editaCanciones: ['alabanza', 'audiovisuales'].some((c) => puede(clave(c), 'canciones')),
+    eligeCanciones: (actividad) => puede(actividad.ministerio_id, 'programacion') || puede(clave('alabanza'), 'programacion'),
+    editaInventario: (m) => puede(m, 'inventario') || puede(clave('servicio'), 'inventario'),
     veTodoInventario: admin || pastor || perteneceClave('servicio'),
     veTesoreria: admin || pastor || perteneceClave('tesoreria'),
-    editaTesoreria: admin || perteneceClave('tesoreria'),
+    editaTesoreria: puede(clave('tesoreria'), 'tesoreria'),
     gestionaTesoreria: admin || lideraMinisterio(clave('tesoreria')),
   };
 }

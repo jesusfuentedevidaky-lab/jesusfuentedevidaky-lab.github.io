@@ -12,7 +12,7 @@ export async function cargarAvisos({ ministerioId, limite = 30 } = {}) {
 
 export function Avisos({ d, p, m = null, titulo }) {
   const c = useConsulta(() => cargarAvisos({ ministerioId: m ? m.id : null }), [m?.id]);
-  const puedePublicar = m ? p.gestiona(m.id) : p.veTodo;
+  const puedePublicar = m ? p.puede(m.id, 'avisos') : p.veTodo;
   return html`<div class="bloque">
     <h2>${titulo || (m ? `Avisos de ${m.nombre}` : 'Avisos para toda la iglesia')}</h2>
     ${puedePublicar && html`<${FormAviso} d=${d} m=${m} recargar=${c.recargar} />`}

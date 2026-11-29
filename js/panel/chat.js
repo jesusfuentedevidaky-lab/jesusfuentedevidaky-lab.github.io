@@ -25,7 +25,7 @@ export function Chat({ d, p, m }) {
     <aside class="chat__canales" aria-label="Conversaciones">
       <ul>${canales.map((k) => html`<li key=${k.id}><button aria-current=${k.id === canal?.id ? 'true' : null} onClick=${() => setActual(k.id)}>
         <span class=${`chat__icono chat__icono--${k.tipo}`} aria-hidden="true"></span>${etiqueta(k)}</button></li>`)}</ul>
-      ${p.gestiona(m.id) && html`<button class="boton boton--borde-oscuro mini" onClick=${() => setNuevoGrupo({})}>Nuevo grupo</button>`}
+      ${p.puede(m.id, 'chat') && html`<button class="boton boton--borde-oscuro mini" onClick=${() => setNuevoGrupo({})}>Nuevo grupo</button>`}
     </aside>
     ${canal ? html`<${Conversacion} key=${canal.id} d=${d} p=${p} m=${m} canal=${canal} titulo=${etiqueta(canal)}
         miembros=${miembros.filter((x) => x.canal_id === canal.id)} editarGrupo=${() => setNuevoGrupo(canal)} />`
@@ -42,7 +42,7 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
   const [enviando, setEnviando] = useState(false);
   const fondo = useRef();
   // Borrar: el autor solo durante el primer minuto; admin, pastores y líderes del ministerio, siempre.
-  const modera = p.veTodo || p.gestiona(m.id);
+  const modera = p.veTodo || p.puede(m.id, 'chat');
   const [, tic] = useState(0);
   const aTiempo = (x) => Date.now() - new Date(x.creado_en).getTime() < 60000;
   const puedeBorrar = (x) => modera || (x.persona_id === d.yo.id && aTiempo(x));
@@ -118,7 +118,7 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
   return html`<section class="chat__conversacion" aria-label=${titulo}>
     <header class="chat__cabeza"><h2>${titulo}</h2>
       ${canal.tipo === 'grupo' && html`<span class="fila__detalle">${miembros.length} ${miembros.length === 1 ? 'integrante' : 'integrantes'}</span>
-        ${p.gestiona(m.id) && html`<button class="enlace" onClick=${editarGrupo}>Editar grupo</button>`}`}
+        ${p.puede(m.id, 'chat') && html`<button class="enlace" onClick=${editarGrupo}>Editar grupo</button>`}`}
     </header>
     <p class="chat__aviso">Los pastores pueden leer esta conversación. «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
     <div class="chat__mensajes" role="log" aria-live="polite">

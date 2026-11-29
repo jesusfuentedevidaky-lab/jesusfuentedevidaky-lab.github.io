@@ -26,7 +26,7 @@ export function Recursos({ d, p, m, textos = {} }) {
   const q = buscar.trim().toLowerCase();
   const lista = c.datos.lista.filter((r) => (!filtro || r.tipo === filtro)
     && (!q || r.titulo.toLowerCase().includes(q) || (r.cita || '').toLowerCase().includes(q) || r.contenido.toLowerCase().includes(q)));
-  const puedeCrear = p.admin || p.pertenece(m.id);
+  const puedeCrear = p.puede(m.id, 'recursos');
   const cancion = (id) => c.datos.canciones.find((x) => x.id === id)?.titulo;
   const hoy = new Date().toISOString().slice(0, 10);
 
@@ -51,7 +51,7 @@ export function Recursos({ d, p, m, textos = {} }) {
       ${ver.cancion_id && html`<p>Canción: <b>${cancion(ver.cancion_id)}</b></p>`}
       ${ver.enlace && html`<p><a href=${ver.enlace} target="_blank" rel="noopener">Abrir enlace (video, documento…)</a></p>`}
       <div class="letra letra--prosa">${ver.contenido || 'Sin contenido escrito.'}</div>
-      ${(ver.creado_por === d.yo.id || p.gestiona(m.id)) && html`<button class="boton boton--borde-oscuro mini" onClick=${() => { setEditar(ver); setVer(null); }}>Editar</button>`}
+      ${p.puede(m.id, 'recursos') && html`<button class="boton boton--borde-oscuro mini" onClick=${() => { setEditar(ver); setVer(null); }}>Editar</button>`}
     <//>`}
     ${editar && html`<${FormRecurso} d=${d} p=${p} m=${m} r=${editar} tipos=${tipos} textos=${textos} canciones=${c.datos.canciones}
       cerrar=${() => setEditar(null)} guardado=${async () => { setEditar(null); await c.recargar(); }} />`}
@@ -94,7 +94,7 @@ function FormRecurso({ d, p, m, r, tipos, textos, canciones, cerrar, guardado })
       <div class="acciones-form">
         <button class="boton boton--principal" type="submit">${nuevo ? 'Guardar' : 'Guardar cambios'}</button>
         <button class="boton boton--borde-oscuro" type="button" onClick=${cerrar}>Cancelar</button>
-        ${!nuevo && (r.creado_por === d.yo.id || p.gestiona(m.id)) && html`<button class="boton boton--peligro" type="button" onClick=${borrar}>Borrar</button>`}
+        ${!nuevo && p.puede(m.id, 'recursos') && html`<button class="boton boton--peligro" type="button" onClick=${borrar}>Borrar</button>`}
       </div>
     </form>
   <//>`;

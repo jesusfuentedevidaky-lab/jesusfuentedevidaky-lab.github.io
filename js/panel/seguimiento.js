@@ -40,7 +40,7 @@ export function Seguimiento({ d, p, m, textos = {} }) {
         <option value="activos">En proceso</option><option value="mios">A mi cargo</option><option value="todos">Todos</option>
         ${Object.entries(ESTADOS_SEG).map(([v, t]) => html`<option value=${v}>${t}</option>`)}
       </select>
-      <button class="boton boton--principal mini" onClick=${() => setAbierto({ origen: textos.origen || 'otro' })}>${textos.nuevo || 'Agregar persona'}</button>
+      ${p.puede(m.id, 'seguimiento') && html`<button class="boton boton--principal mini" onClick=${() => setAbierto({ origen: textos.origen || 'otro' })}>${textos.nuevo || 'Agregar persona'}</button>`}
     </div>
     ${lista.length === 0 && html`<p class="vacio">${c.datos.length ? 'Nadie en esta lista.' : (textos.vacio || 'Todavía no hay personas en seguimiento.')}</p>`}
     <ul class="filas">${lista.map((s) => html`<li class="fila" key=${s.id}>
@@ -63,6 +63,8 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
     decision: s.decision || 'ninguna', estado: s.estado || 'nuevo', proximo_contacto: s.proximo_contacto || '', asignado_a: s.asignado_a || '', notas: s.notas || '',
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  // Editan el equipo con permiso de seguimiento y la persona a quien se le asignó acompañarlo.
+  const edita = p.veTodo || p.puede(m.id, 'seguimiento') || (!nuevo && s.asignado_a === d.yo.id);
   const equipo = d.personas.filter((x) => d.integrantes.some((i) => i.persona_id === x.id && i.ministerio_id === m.id));
   const guardar = async (e) => {
     e.preventDefault();
@@ -101,16 +103,16 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
       </div>
       <${Campo} id="sg-notas" etiqueta="Notas y motivos de oración"><textarea id="sg-notas" rows="3" maxlength="2000" value=${f.notas} onInput=${set('notas')}></textarea><//>
       <div class="acciones-form">
-        <button class="boton boton--principal" type="submit">${nuevo ? 'Agregar' : 'Guardar'}</button>
+        ${edita && html`<button class="boton boton--principal" type="submit">${nuevo ? 'Agregar' : 'Guardar'}</button>`}
         <button class="boton boton--borde-oscuro" type="button" onClick=${cerrar}>Cerrar</button>
-        ${!nuevo && p.gestiona(m.id) && html`<button class="boton boton--peligro" type="button" onClick=${borrar}>Borrar</button>`}
+        ${!nuevo && p.puede(m.id, 'seguimiento') && html`<button class="boton boton--peligro" type="button" onClick=${borrar}>Borrar</button>`}
       </div>
     </form>
-    ${!nuevo && html`<${Bitacora} d=${d} s=${s} alAnotar=${() => guardado(false)} />`}
+    ${!nuevo && html`<${Bitacora} d=${d} s=${s} anota=${edita} alAnotar=${() => guardado(false)} />`}
   <//>`;
 }
 
-function Bitacora({ d, s, alAnotar }) {
+function Bitacora({ d, s, anota, alAnotar }) {
   const c = useConsulta(async () => datosDe(await sb.from('seguimiento_notas').select('*').eq('seguimiento_id', s.id).order('creado_en', { ascending: false })), [s.id]);
   const [texto, setTexto] = useState('');
   const [medio, setMedio] = useState('llamada');
@@ -124,12 +126,12 @@ function Bitacora({ d, s, alAnotar }) {
     if (ok) { setTexto(''); alAnotar(); }
   };
   return html`<section class="bitacora"><h3 class="subtitulo-modal">Bitácora de contactos</h3>
-    <form class="agregar" onSubmit=${anotar}>
+    ${anota && html`<form class="agregar" onSubmit=${anotar}>
       <div class="campo" style="flex:0 1 9rem"><label for="bi-medio">Medio</label>
         <select id="bi-medio" value=${medio} onChange=${(e) => setMedio(e.target.value)}>${Object.entries(MEDIOS).map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></div>
       <div class="campo"><label for="bi-texto">¿Qué pasó?</label><input id="bi-texto" required maxlength="2000" placeholder="Ej.: Oramos por su familia, vendrá el domingo" value=${texto} onInput=${(e) => setTexto(e.target.value)} /></div>
       <button class="boton boton--principal mini" type="submit" disabled=${!texto.trim()}>Anotar</button>
-    </form>
+    </form>`}
     ${c.error && html`<${ErrorCarga} error=${c.error} />`}
     ${c.datos && (c.datos.length === 0 ? html`<p class="vacio">Sin contactos anotados.</p>` : html`<ul class="filas">${c.datos.map((n) => html`<li class="fila" key=${n.id}>
       <span class="fila__datos"><span>${n.texto}</span><span class="fila__detalle">${MEDIOS[n.medio]} · ${nombreDe(d, n.persona_id)} · ${fmt.fechaHora.format(new Date(n.creado_en))}</span></span></li>`)}</ul>`)}

@@ -20,7 +20,7 @@ export async function cargarAgenda({ desde = new Date(Date.now() - 86400000), ha
 }
 
 export function Programacion({ d, p, m, textos = {} }) {
-  const puedeEditar = p.gestiona(m.id);
+  const puedeEditar = p.puede(m.id, 'programacion');
   const [verPasadas, setVerPasadas] = useState(false);
   const desde = verPasadas ? new Date(Date.now() - 90 * 86400000) : new Date(Date.now() - 86400000);
   const agenda = useConsulta(() => cargarAgenda({ desde }), [verPasadas]);
@@ -142,7 +142,7 @@ function FormActividad({ d, m, textos = {}, actividad, cerrar, guardado }) {
 }
 
 export function DetalleActividad({ d, p, actividad: a, agenda, recargar, cerrar, editar }) {
-  const puedeEditar = p.gestiona(a.ministerio_id);
+  const puedeEditar = p.puede(a.ministerio_id, 'programacion');
   const ministerio = d.ministerios.find((x) => x.id === a.ministerio_id);
   const puestos = agenda.puestos.filter((x) => x.actividad_id === a.id);
   const borrar = async () => {

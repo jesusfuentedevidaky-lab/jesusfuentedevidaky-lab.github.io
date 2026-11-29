@@ -18,10 +18,10 @@ import { Salidas } from './tesoreria/salidas.js';
 import { Informes } from './tesoreria/informes.js';
 import { Constancias } from './tesoreria/constancias.js';
 import { Historial } from './tesoreria/historial.js';
+import { Permisos } from './permisos.js';
 import { Ajustes } from './tesoreria/ajustes.js';
 
 const miembro = (p, m) => p.veTodo || p.pertenece(m.id);
-const lider = (p, m) => p.veTodo || p.gestiona(m.id);
 
 // Piezas reutilizables.
 const programacion = (texto, textos) => ({ id: 'programacion', texto, ver: miembro, vista: (x) => html`<${Programacion} ...${x} textos=${{ titulo: texto, ...textos }} />` });
@@ -33,11 +33,13 @@ const canciones = (texto = 'Canciones') => ({ id: 'canciones', texto, ver: (p) =
 
 const comunes = [
   { id: 'equipo', texto: 'Equipo', ver: miembro, vista: (x) => html`<${Equipo} ...${x} />` },
-  { id: 'habilidades', texto: 'Habilidades', ver: lider, vista: (x) => html`<${HabilidadesEquipo} ...${x} />` },
+  { id: 'habilidades', texto: 'Habilidades', ver: (p, m) => p.veTodo || p.puede(m.id, 'equipo'), vista: (x) => html`<${HabilidadesEquipo} ...${x} />` },
   { id: 'chat', texto: 'Chat', ver: miembro, vista: (x) => html`<${Chat} ...${x} />` },
   { id: 'avisos', texto: 'Avisos', ver: miembro, vista: (x) => html`<${Avisos} ...${x} />` },
   { id: 'voluntarios', texto: 'Quieren servir', ver: (p, m) => p.veTodo || p.lideraMinisterio(m.id),
     vista: (x) => html`<${Solicitudes} ...${x} tipo="voluntario" />` },
+  { id: 'permisos', texto: 'Permisos', ver: (p, m) => p.veTodo || p.lideraMinisterio(m.id),
+    vista: (x) => html`<${Permisos} ...${x} ids=${pestanasDe(x.p, x.m).map((t) => t.id)} />` },
 ];
 
 const ESTUDIOS = { tipos: ['estudio', 'devocional', 'bosquejo', 'documento'], nuevo: 'Nuevo estudio', vacio: 'Guarda aquí los estudios bíblicos y devocionales del grupo.' };
@@ -54,7 +56,7 @@ export const HERRAMIENTAS = {
       { id: 'historial', texto: 'Historial', ver: (p) => p.veTesoreria, vista: (x) => html`<${Historial} ...${x} />` },
       { id: 'ajustes', texto: 'Ajustes', ver: (p) => p.veTesoreria, vista: (x) => html`<${Ajustes} ...${x} />` },
     ],
-    comunes: ['equipo', 'chat', 'avisos'],
+    comunes: ['equipo', 'chat', 'avisos', 'permisos'],
   },
   alabanza: {
     lema: 'Exaltad a Jehová nuestro Dios, y postraos ante el estrado de sus pies. — Salmo 99:5',
