@@ -36,6 +36,14 @@ export function Administracion({ d, p, recargar, sub }) {
   </section>`;
 }
 
+// Eliminar una cuenta para siempre: primero su foto (archivo privado), luego la cuenta en la base.
+async function eliminarCuenta(x, recargar) {
+  if (!await confirmar(`¿Eliminar para siempre la cuenta de ${x.nombre}? Se borran su acceso, sus datos, mensajes y lugares donde sirve. Sus ofrendas quedan registradas con su nombre. No se puede deshacer.`, { si: 'Sí, eliminar la cuenta' })) return;
+  const { data: fotos } = await sb.storage.from('perfiles').list(x.id);
+  if (fotos?.length) await sb.storage.from('perfiles').remove(fotos.map((f) => `${x.id}/${f.name}`));
+  await ejecutar(() => sb.rpc('eliminar_cuenta', { persona: x.id }), 'Cuenta eliminada.', recargar);
+}
+
 function Cuentas({ d, pendientes, recargar }) {
   const revisar = (id, estado) => ejecutar(() => sb.rpc('revisar_persona', { p_persona: id, p_estado: estado }),
     estado === 'aprobado' ? 'Cuenta aprobada.' : 'Cuenta rechazada.', recargar);
@@ -50,10 +58,12 @@ function Cuentas({ d, pendientes, recargar }) {
         <span class="fila__acciones">
           <button class="boton boton--principal mini" onClick=${() => revisar(x.id, 'aprobado')}>Aprobar</button>
           <button class="boton boton--peligro mini" onClick=${async () => await confirmar(`¿Rechazar la cuenta de ${x.nombre}?`) && revisar(x.id, 'rechazado')}>Rechazar</button>
+          <button class="enlace" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar</button>
         </span></li>`)}</ul>`}
     ${rechazados.length > 0 && html`<h3 class="subtitulo-modal">Rechazadas</h3><ul class="filas">${rechazados.map((x) => html`<li class="fila" key=${x.id}>
       <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span><span class="fila__detalle">${x.correo}</span></span>
-      <button class="boton boton--borde-oscuro mini" onClick=${() => revisar(x.id, 'aprobado')}>Aprobar</button></li>`)}</ul>`}
+      <span class="fila__acciones"><button class="boton boton--borde-oscuro mini" onClick=${() => revisar(x.id, 'aprobado')}>Aprobar</button>
+        <button class="boton boton--peligro mini" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar cuenta</button></span></li>`)}</ul>`}
   </div>`;
 }
 
@@ -92,6 +102,7 @@ function Personas({ d, recargar }) {
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'pastora')} onChange=${(e) => cambiarCargo(x.id, 'pastora', e.target.checked)} /> Pastora</label>
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'admin')} disabled=${x.id === d.yo.id}
           onChange=${async (e) => { const marcar = e.target.checked; e.target.checked = !marcar; if (!marcar || await confirmar(`¿Dar a ${x.nombre} control total del sistema?`, { si: 'Sí, hacerlo administrador' })) cambiarCargo(x.id, 'admin', marcar); }} /> Administrador</label>
+        ${x.id !== d.yo.id && !tiene(x.id, 'admin') && html`<button class="enlace enlace--peligro" type="button" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar cuenta</button>`}
       </span></li>`)}</ul>
   </div>`;
 }
