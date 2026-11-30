@@ -10,4 +10,4 @@ export const SUPABASE_CLAVE_PUBLICA = 'sb_publishable_si10Cu9g7vJNfAuv-4mw5g_-uC
 export const ENLACE_OFRENDAS = '';
 
 // Entrar con Google: ponlo en true cuando Google esté activado en Supabase (Authentication → Sign In / Providers).
-export const ENTRAR_CON_GOOGLE = false;
+export const ENTRAR_CON_GOOGLE = true;
