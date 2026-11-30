@@ -10,3 +10,10 @@
 .acceso .formulario .boton { justify-self: stretch; }
 .acceso__nota { color: var(--gris); font-size: .95rem; }
 .acceso__otros { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; font-size: .95rem; }
+
+/* Continuar con Google */
+.boton--google { display: flex; align-items: center; justify-content: center; gap: .65rem; width: 100%; background: #fff; color: #1f1f1f; border: 1px solid #c4c7c5; font-weight: 600; }
+.boton--google:hover { background: #f4f6f8; }
+.boton--google[hidden], .acceso__o[hidden] { display: none; }
+.acceso__o { display: flex; align-items: center; gap: .75rem; color: #5b6b7a; font-size: .88rem; margin: .25rem 0; }
+.acceso__o::before, .acceso__o::after { content: ""; flex: 1; height: 1px; background: #dde3ea; }

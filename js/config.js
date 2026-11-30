@@ -8,3 +8,6 @@ export const SUPABASE_CLAVE_PUBLICA = 'sb_publishable_si10Cu9g7vJNfAuv-4mw5g_-uC
 
 // Enlace para dar en línea (por ejemplo, un «Payment Link» de Stripe). Vacío = «Muy pronto».
 export const ENLACE_OFRENDAS = '';
+
+// Entrar con Google: ponlo en true cuando Google esté activado en Supabase (Authentication → Sign In / Providers).
+export const ENTRAR_CON_GOOGLE = false;

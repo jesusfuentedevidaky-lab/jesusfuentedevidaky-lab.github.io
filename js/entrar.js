@@ -1,5 +1,6 @@
 // Entrar, crear cuenta, recuperar y cambiar contraseña.
 import { sb, mensajeError } from './conexion.js';
+import { ENTRAR_CON_GOOGLE } from './config.js';
 
 const formularios = [...document.querySelectorAll('form[data-modo]')];
 const urlPanel = new URL('panel.html', location.href).href;
@@ -87,3 +88,17 @@ document.getElementById('f-nueva').addEventListener('submit', (e) => {
     setTimeout(() => location.replace(urlPanel), 1200);
   });
 });
+
+// Entrar o registrarse con Google: solo se pide el perfil básico (nombre) y el correo.
+// La cuenta nueva queda pendiente de aprobación igual que las demás.
+if (ENTRAR_CON_GOOGLE) {
+  document.querySelectorAll('[data-google]').forEach((x) => { x.hidden = false; });
+  document.querySelectorAll('button[data-google]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: urlPanel, scopes: 'openid email profile', queryParams: { prompt: 'select_account' } },
+    });
+    if (error) { aviso(b.closest('form'), mensajeError(error)); b.disabled = false; }
+  }));
+}
