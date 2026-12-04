@@ -8,6 +8,7 @@ import { Solicitudes } from './solicitudes.js';
 import { Avisos } from './avisos.js';
 import { Inventario } from './inventario.js';
 import { CultosPublicos } from './cultos.js';
+import { PedirCambios } from './pedidos.js';
 
 export function Supervision({ d, p }) {
   const [vista, setVista] = useState('resumen');
@@ -17,7 +18,7 @@ export function Supervision({ d, p }) {
     <${Subpestanas} actual=${vista} cambiar=${setVista} pestanas=${[
       { id: 'resumen', texto: 'Resumen' }, { id: 'cultos', texto: 'Cultos de la página' }, { id: 'equipos', texto: 'Equipos' }, { id: 'chat', texto: 'Conversaciones' },
       { id: 'oracion', texto: 'Oración' }, { id: 'visitas', texto: 'Visitas' }, { id: 'voluntarios', texto: 'Quieren servir' },
-      { id: 'avisos', texto: 'Avisos generales' }, { id: 'inventario', texto: 'Inventario' }, { id: 'registro', texto: 'Registro de cambios' },
+      { id: 'avisos', texto: 'Avisos generales' }, ...(p.pastor ? [{ id: 'pedir', texto: 'Pedir cambios' }] : []), { id: 'inventario', texto: 'Inventario' }, { id: 'registro', texto: 'Registro de cambios' },
     ]} />
     ${vista === 'resumen' && html`<${Resumen} d=${d} />`}
     ${vista === 'cultos' && html`<${CultosPublicos} />`}
@@ -27,6 +28,7 @@ export function Supervision({ d, p }) {
     ${vista === 'visitas' && html`<${Solicitudes} d=${d} p=${p} tipo="visita" />`}
     ${vista === 'voluntarios' && html`<${Solicitudes} d=${d} p=${p} tipo="voluntario" />`}
     ${vista === 'avisos' && html`<${Avisos} d=${d} p=${p} />`}
+    ${vista === 'pedir' && p.pastor && html`<${PedirCambios} d=${d} />`}
     ${vista === 'inventario' && html`<${Inventario} d=${d} p=${p} m=${null} general=${true} />`}
     ${vista === 'registro' && html`<${Registro} d=${d} />`}
   </section>`;

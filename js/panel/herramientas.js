@@ -36,7 +36,7 @@ const seguimiento = (texto, textos) => ({ id: 'seguimiento', texto, ver: accede(
 const canciones = (texto = 'Canciones') => ({ id: 'canciones', texto, ver: (p, m) => p.veCanciones && (m.clave === 'danza' || accede('canciones')(p, m)), vista: (x) => html`<${Canciones} ...${x} />` });
 
 const comunes = [
-  { id: 'pedidos', texto: 'Pedir cambios', ver: (p, m) => p.misInt.some((i) => i.ministerio_id === m.id && i.rol === 'lider'), vista: (x) => html`<${PedirCambios} ...${x} />` },
+  { id: 'pedidos', texto: 'Pedir cambios', ver: (p, m) => p.lideraMinisterio(m.id), vista: (x) => html`<${PedirCambios} ...${x} />` },
   { id: 'equipo', texto: 'Equipo', ver: miembro, vista: (x) => html`<${Equipo} ...${x} />` },
   { id: 'habilidades', texto: 'Habilidades', ver: (p, m) => p.veTodo || p.puede(m.id, 'equipo'), vista: (x) => html`<${HabilidadesEquipo} ...${x} />` },
   { id: 'chat', texto: 'Chat', ver: miembro, vista: (x) => html`<${Chat} ...${x} />` },
