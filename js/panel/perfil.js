@@ -1,7 +1,7 @@
 // Mi perfil (nombre, teléfono, cumpleaños, habilidades) y la vista de habilidades del equipo para líderes.
 import { html, useState, useRef, ejecutar, Campo , avisar, toast, confirmar } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
-import { Retrato, subirFotoPerfil, quitarFotoPerfil } from './retrato.js';
+import { Retrato, PersonaFila, subirFotoPerfil, quitarFotoPerfil } from './retrato.js';
 import { nombreDe } from './datos.js';
 import { telefonoWa } from './whatsapp.js';
 
@@ -111,13 +111,13 @@ export function HabilidadesEquipo({ d, p, m, recargar }) {
     <h2>Habilidades del equipo</h2>
     ${pendientes.length > 0 && html`<div class="aviso-suave"><h3>Por confirmar <span class="contador">${pendientes.length}</span></h3>
       <ul class="filas">${pendientes.map((x) => html`<li class="fila" key=${x.persona_id + x.habilidad_id}>
-        <span class="fila__datos"><span class="fila__nombre">${nombreDe(d, x.persona_id)}</span><span class="fila__detalle">${d.habilidades.find((h) => h.id === x.habilidad_id)?.nombre}</span></span>
+        <span class="fila__datos"><span class="fila__nombre"><${PersonaFila} d=${d} id=${x.persona_id} /></span><span class="fila__detalle">${d.habilidades.find((h) => h.id === x.habilidad_id)?.nombre}</span></span>
         <span class="fila__acciones"><button class="boton boton--principal mini" onClick=${async () => await confirmar(x, true)}>Confirmar</button>
           <button class="boton boton--peligro mini" onClick=${() => ejecutar(() => sb.from('persona_habilidades').delete().match({ persona_id: x.persona_id, habilidad_id: x.habilidad_id }), null, recargar)}>No</button></span>
       </li>`)}</ul></div>`}
     ${equipo.length === 0 ? html`<p class="vacio">Agrega personas en «Equipo» para ver sus habilidades.</p>` : html`<div class="tabla-envoltura"><table class="tabla">
       <thead><tr><th>Persona</th><th>Habilidades</th></tr></thead>
-      <tbody>${equipo.map((id) => html`<tr key=${id}><td>${nombreDe(d, id)}</td><td>${d.personaHab.filter((x) => x.persona_id === id).map((x) => {
+      <tbody>${equipo.map((id) => html`<tr key=${id}><td><${PersonaFila} d=${d} id=${id} /></td><td>${d.personaHab.filter((x) => x.persona_id === id).map((x) => {
         const h = d.habilidades.find((y) => y.id === x.habilidad_id);
         return h && html`<span class=${`chip ${x.confirmada ? 'chip--lider' : 'chip--pendiente'}`} title=${x.confirmada ? 'Confirmada' : 'Por confirmar'}>${h.nombre}</span> `;
       })}</td></tr>`)}</tbody></table></div>`}

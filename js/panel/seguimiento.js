@@ -2,6 +2,7 @@
 // Cada persona tiene un estado, quién la acompaña, próxima fecha de contacto y una bitácora.
 import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt, confirmar } from './ui.js';
 import { sb } from '../conexion.js';
+import { NombrePersona } from './retrato.js';
 import { nombreDe } from './datos.js';
 
 export const ESTADOS_SEG = { nuevo: 'Nuevo', contactado: 'Contactado', en_seguimiento: 'En seguimiento', integrado: 'Ya se congrega', no_desea: 'No desea contacto' };
@@ -134,6 +135,6 @@ function Bitacora({ d, s, anota, alAnotar }) {
     </form>`}
     ${c.error && html`<${ErrorCarga} error=${c.error} />`}
     ${c.datos && (c.datos.length === 0 ? html`<p class="vacio">Sin contactos anotados.</p>` : html`<ul class="filas">${c.datos.map((n) => html`<li class="fila" key=${n.id}>
-      <span class="fila__datos"><span>${n.texto}</span><span class="fila__detalle">${MEDIOS[n.medio]} · ${nombreDe(d, n.persona_id)} · ${fmt.fechaHora.format(new Date(n.creado_en))}</span></span></li>`)}</ul>`)}
+      <span class="fila__datos"><span>${n.texto}</span><span class="fila__detalle">${MEDIOS[n.medio]} · <${NombrePersona} d=${d} id=${n.persona_id} /> · ${fmt.fechaHora.format(new Date(n.creado_en))}</span></span></li>`)}</ul>`)}
   </section>`;
 }

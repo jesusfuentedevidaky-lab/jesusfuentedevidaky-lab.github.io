@@ -6,7 +6,7 @@ import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, d
 import { telefonoWa } from './whatsapp.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
-import { Retrato } from './retrato.js';
+import { Retrato, NombrePersona, PersonaFila } from './retrato.js';
 
 export function Administracion({ d, p, recargar, sub }) {
   const pendientes = d.personas.filter((x) => x.estado === 'pendiente');
@@ -55,7 +55,7 @@ function Cuentas({ d, pendientes, recargar }) {
     ${pendientes.length === 0 ? html`<p class="vacio">No hay cuentas esperando.</p>` : html`<ul class="filas">
       ${pendientes.map((x) => html`<li class="fila" key=${x.id}>
         <${Retrato} d=${d} id=${x.id} tam="m" ampliar />
-        <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span>
+        <span class="fila__datos"><span class="fila__nombre"><${NombrePersona} d=${d} id=${x.id} /></span>
           <span class="fila__detalle">${x.correo} · se registró el ${new Date(x.creado_en).toLocaleDateString('es')}</span>
           ${(x.telefono || x.direccion) && html`<span class="fila__detalle">${[x.telefono, x.direccion].filter(Boolean).join(' · ')}</span>`}
           ${!x.foto_url && !x.telefono && html`<span class="fila__detalle">Todavía no puso foto ni teléfono.</span>`}</span>
@@ -65,7 +65,7 @@ function Cuentas({ d, pendientes, recargar }) {
           <button class="enlace" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar</button>
         </span></li>`)}</ul>`}
     ${rechazados.length > 0 && html`<h3 class="subtitulo-modal">Rechazadas</h3><ul class="filas">${rechazados.map((x) => html`<li class="fila" key=${x.id}>
-      <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span><span class="fila__detalle">${x.correo}</span></span>
+      <span class="fila__datos"><span class="fila__nombre"><${PersonaFila} d=${d} id=${x.id} /></span><span class="fila__detalle">${x.correo}</span></span>
       <span class="fila__acciones"><button class="boton boton--borde-oscuro mini" onClick=${() => revisar(x.id, 'aprobado')}>Aprobar</button>
         <button class="boton boton--peligro mini" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar cuenta</button></span></li>`)}</ul>`}
   </div>`;
@@ -98,7 +98,7 @@ function Personas({ d, recargar }) {
       <button class="boton boton--borde-oscuro mini" onClick=${exportar}>Descargar lista (Excel)</button>
     </div>
     <ul class="filas">${lista.map((x) => html`<li class="fila" key=${x.id}>
-      <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span>
+      <span class="fila__datos"><span class="fila__nombre"><${PersonaFila} d=${d} id=${x.id} /></span>
         <span class="fila__detalle">${x.correo}${x.telefono ? ` · ${x.telefono}` : ''}</span>
         <span class="fila__detalle">${dondeSirve(x.id).join(' · ') || 'Sin ministerio'}</span></span>
       <span class="fila__acciones">
@@ -124,7 +124,7 @@ function LideresMinisterio({ d, m, recargar }) {
   };
   return html`<li class="fila">
     <span class="fila__datos"><span class="fila__nombre">${m.nombre}</span>
-      <span class="fila__detalle">${lideres.length ? lideres.map((l) => nombreDe(d, l.persona_id)).join(', ') : 'Sin líder'}</span></span>
+      <span class="fila__detalle">${lideres.length ? lideres.map((l) => html`<${PersonaFila} key=${l.id} d=${d} id=${l.persona_id} />`) : 'Sin líder'}</span></span>
     <span class="fila__acciones">
       ${lideres.map((l) => html`<button class="boton boton--peligro mini" key=${l.id}
         onClick=${async () => await confirmar(`¿Quitar a ${nombreDe(d, l.persona_id)} como líder de ${m.nombre}?`) && ejecutar(() => sb.from('integrantes').delete().eq('id', l.id), 'Líder quitado.', recargar)}>Quitar a ${nombreDe(d, l.persona_id).split(' ')[0]}</button>`)}
@@ -234,7 +234,7 @@ Dios te bendiga. — Jesús Fuente de Vida</pre></li>
           const fallo = r && (r.codigo < 200 || r.codigo >= 300);
           return html`<tr key=${n.id}>
             <td>${new Date(n.creado_en).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' })}</td>
-            <td>${nombreDe(d, n.persona_id)}</td>
+            <td><${PersonaFila} d=${d} id=${n.persona_id} /></td>
             <td><b>${TIPOS_AVISO[n.tipo]}:</b> ${n.texto}</td>
             <td><span class=${`chip ${fallo ? 'chip--peligro' : cls}`} title=${fallo ? r.respuesta : n.detalle || ''}>${fallo ? 'Meta lo rechazó' : txt}</span>
               ${n.detalle && !fallo ? html`<br /><small>${n.detalle}</small>` : ''}</td></tr>`;

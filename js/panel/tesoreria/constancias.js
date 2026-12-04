@@ -1,6 +1,7 @@
 // Constancias anuales: lo que dio cada persona en el año, listo para imprimir a su nombre.
 import { html, useState, useRef, useConsulta, datosDe, Cargando, ErrorCarga } from '../ui.js';
 import { sb } from '../../conexion.js';
+import { PersonaFila } from '../retrato.js';
 import { TIPOS, dinero, suma, fecha, hoy, anioActual, aniosRecientes, rangoAnio, useCatalogos, nombrePor, donanteDe, imprimir } from './comun.js';
 
 // Enero a marzo: lo normal es preparar las del año anterior.
@@ -54,7 +55,7 @@ export function Constancias({ d }) {
     : html`<div class="tabla-envoltura"><table class="tabla">
       <thead><tr><th>Persona</th><th class="num">Veces</th><th class="num">Total del año</th><th><span class="solo-lectores">Acciones</span></th></tr></thead>
       <tbody>${visibles.map((x) => html`<tr key=${x.clave}>
-        <td>${x.nombre}</td><td class="num">${x.filas.length}</td><td class="num">${dinero(suma(x.filas))}</td>
+        <td>${x.clave.startsWith('nombre:') ? x.nombre : html`<${PersonaFila} d=${d} id=${x.clave} />`}</td><td class="num">${x.filas.length}</td><td class="num">${dinero(suma(x.filas))}</td>
         <td><button class="boton boton--principal mini" onClick=${() => setElegidas([x.clave])}>Ver constancia</button></td>
       </tr>`)}</tbody>
     </table></div>`}

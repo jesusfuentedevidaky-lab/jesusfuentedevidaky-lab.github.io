@@ -2,7 +2,7 @@
 // y papelera para devolver lo que se borró.
 import { html, useState, useEffect, toast, avisar, confirmar, useConsulta, datosDe, Cargando, ErrorCarga } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
-import { nombreDe } from './datos.js';
+import { NombrePersona } from './retrato.js';
 
 // ¿La sesión ya pasó el segundo paso?
 export async function nivelSesion() {
@@ -121,7 +121,7 @@ export function Papelera({ d }) {
       : c.datos.length === 0 ? html`<p class="vacio">La papelera está vacía.</p>`
       : html`<ul class="filas">${c.datos.map((x) => html`<li class="fila" key=${x.id}>
           <span class="fila__datos"><span class="fila__nombre">${NOMBRES[x.tabla] || x.tabla}${resumen(x) ? `: ${resumen(x)}` : ''}</span>
-            <span class="fila__detalle">Borrado el ${fecha.format(new Date(x.hecho_en))}${x.hecho_por ? ` por ${nombreDe(d, x.hecho_por)}` : ''}</span></span>
+            <span class="fila__detalle">Borrado el ${fecha.format(new Date(x.hecho_en))}${x.hecho_por ? html` por <${NombrePersona} d=${d} id=${x.hecho_por} />` : ''}</span></span>
           ${hechos.has(x.id) ? html`<span class="chip chip--lider">Restaurado</span>`
             : html`<button class="boton boton--borde-oscuro mini" onClick=${() => restaurar(x)}>Restaurar</button>`}
         </li>`)}</ul>`}

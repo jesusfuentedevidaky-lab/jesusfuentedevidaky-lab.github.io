@@ -2,7 +2,7 @@
 // La base de datos lo anota sola; nadie puede editarlo ni borrarlo desde el panel.
 import { html, useState, useConsulta, datosDe, Cargando, ErrorCarga, fmt } from '../ui.js';
 import { sb } from '../../conexion.js';
-import { nombreDe } from '../datos.js';
+import { PersonaFila, NombrePersona } from '../retrato.js';
 import { TIPOS, CATEGORIAS, dinero, fecha } from './comun.js';
 
 const TABLAS = {
@@ -20,9 +20,9 @@ const IGNORAR = new Set(['editado_en', 'creado_en', 'creado_por', 'id', 'esperad
 // Una línea que describe el registro afectado.
 function resumen(d, h) {
   const x = h.despues || h.antes || {};
-  const quien = x.persona_id ? nombreDe(d, x.persona_id) : x.donante;
+  const quien = x.persona_id ? html`<${NombrePersona} d=${d} id=${x.persona_id} />` : x.donante;
   switch (h.tabla) {
-    case 'tesoreria_entradas': return `${TIPOS[x.tipo] || ''} de ${dinero(x.monto)}${quien ? ` · ${quien}` : ''} · ${fecha(x.fecha)}`;
+    case 'tesoreria_entradas': return html`${TIPOS[x.tipo] || ''} de ${dinero(x.monto)}${quien ? html` · ${quien}` : ''} · ${fecha(x.fecha)}`;
     case 'tesoreria_salidas': return `${x.concepto} · ${dinero(x.monto)} · ${CATEGORIAS[x.categoria] || ''} · ${fecha(x.fecha)}`;
     case 'tesoreria_traslados': return `${dinero(x.monto)} · ${fecha(x.fecha)}`;
     case 'tesoreria_cuadres': return `Contado ${dinero(x.contado)}, debía haber ${dinero(x.esperado)} · ${fecha(x.fecha)}`;
@@ -45,8 +45,8 @@ function Linea({ d, h, conTabla = true }) {
   const cambios = cambiosDe(h);
   return html`<li class="fila">
     <span class="fila__datos">
-      <span class="fila__nombre">${h.persona_id ? nombreDe(d, h.persona_id) : 'Sistema'} ${ACCIONES[h.accion]}${conTabla ? ` · ${TABLAS[h.tabla] || h.tabla}` : ''}</span>
-      <span class="fila__detalle">${fmt.fechaHora.format(new Date(h.fecha))}${conTabla ? ` · ${resumen(d, h)}` : ''}</span>
+      <span class="fila__nombre">${h.persona_id ? html`<${PersonaFila} d=${d} id=${h.persona_id} />` : 'Sistema'} ${ACCIONES[h.accion]}${conTabla ? ` · ${TABLAS[h.tabla] || h.tabla}` : ''}</span>
+      <span class="fila__detalle">${fmt.fechaHora.format(new Date(h.fecha))}${conTabla ? html` · ${resumen(d, h)}` : ''}</span>
       ${cambios.length > 0 && html`<span class="fila__detalle">${cambios.join(' · ')}</span>`}
     </span>
   </li>`;

@@ -2,7 +2,7 @@
 import { html, useState, useEffect, useRef, toast, avisar, confirmar, datosDe, Cargando, ErrorCarga } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
 import { nombreDe } from './datos.js';
-import { Retrato } from './retrato.js';
+import { Retrato, NombrePersona } from './retrato.js';
 import { comprimirImagen, useUrl, VisorFoto } from './adjuntos.js';
 
 const BALDE = 'comunidad';
@@ -161,7 +161,7 @@ function Comentarios({ d, p, pub, alCambiar }) {
     ${!lista ? html`<${Cargando} />` : lista.map((c) => html`<div class="comentario" key=${c.id}>
       <${Avatar} d=${d} id=${c.persona_id} chico />
       <div class="comentario__burbuja">
-        <b>${nombreDe(d, c.persona_id)}</b> <time datetime=${c.creado_en} title=${fechaLarga.format(new Date(c.creado_en))}>${haceCuanto(c.creado_en)}</time>
+        <b><${NombrePersona} d=${d} id=${c.persona_id} /></b> <time datetime=${c.creado_en} title=${fechaLarga.format(new Date(c.creado_en))}>${haceCuanto(c.creado_en)}</time>
         <p><${ConEnlaces} texto=${c.texto} /></p>
         ${(c.persona_id === d.yo.id || pub.persona_id === d.yo.id || p.veTodo) && html`<button class="enlace mini" onClick=${() => borrar(c)}>Borrar</button>`}
       </div></div>`)}
@@ -220,7 +220,7 @@ function Publicacion({ d, p, pub, recargar, abrirFoto }) {
     <header class="publicacion__cabeza">
       <${Avatar} d=${d} id=${pub.persona_id} />
       <div class="publicacion__autor">
-        <b id=${`pub-${pub.id}`}>${pub.autor}</b>
+        <b id=${`pub-${pub.id}`}><${NombrePersona} d=${d} id=${pub.persona_id} /></b>
         <span><time datetime=${pub.creado_en} title=${fechaLarga.format(new Date(pub.creado_en))}>${haceCuanto(pub.creado_en)}</time>${pub.editado_en ? ' (editado)' : ''}${pub.fijada ? ' · Fijada por los pastores' : ''}</span>
       </div>
       ${(esMia || p.veTodo) && html`<details class="menu-pub">

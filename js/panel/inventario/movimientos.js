@@ -2,6 +2,7 @@
 import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, avisar, fmt } from '../ui.js';
 import { sb } from '../../conexion.js';
 import { nombreDe } from '../datos.js';
+import { NombrePersona } from '../retrato.js';
 import { MOVIMIENTOS, nombreMinisterio } from './comun.js';
 import { descargarCSV } from '../tesoreria/comun.js';
 
@@ -57,8 +58,8 @@ const describir = (mv) => {
   if (mv.antes !== mv.despues && mv.despues !== null) return `${base}: ${mv.antes} → ${mv.despues}`;
   return base;
 };
-const detalle = (d, mv) => [fmt.fechaHora.format(new Date(mv.fecha)), mv.persona_id && nombreDe(d, mv.persona_id), mv.motivo,
-  mv.documento && `Comprobante: ${mv.documento}`].filter(Boolean).join(' · ');
+const detalle = (d, mv) => [fmt.fechaHora.format(new Date(mv.fecha)), mv.persona_id && html`<${NombrePersona} d=${d} id=${mv.persona_id} />`, mv.motivo,
+  mv.documento && `Comprobante: ${mv.documento}`].filter(Boolean).flatMap((v, i) => i ? [' · ', v] : [v]);
 
 export function HistorialArticulo({ d, item, cerrar }) {
   const c = useConsulta(async () => datosDe(await sb.from('movimientos_inventario').select('*').eq('item_id', item.id)

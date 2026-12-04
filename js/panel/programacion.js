@@ -3,6 +3,7 @@ import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, M
   cuando, fmt, aLocal, deLocal, seCruzan, confirmar , avisar } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe, personasConHabilidades } from './datos.js';
+import { PersonaFila } from './retrato.js';
 import { ListaCulto } from './canciones.js';
 import { AvisoPersona, textoAsignado, copiarParaGrupo } from './whatsapp.js';
 
@@ -205,7 +206,7 @@ function Puestos({ d, a, puestos, agenda, puedeEditar, recargar }) {
         <span class="fila__datos"><span class="fila__nombre">${nombre}</span>
           <span class="fila__detalle">${lista.map((x) => {
             const ch = choquesDe(x.persona_id);
-            return html`<span class="persona-puesto">${nombreDe(d, x.persona_id)}${ch.length ? html` <span class="chip chip--pendiente" title=${`También en ${ch.map((c) => c.titulo).join(', ')}`}>choque de horario</span>` : ''}
+            return html`<span class="persona-puesto"><${PersonaFila} d=${d} id=${x.persona_id} />${ch.length ? html` <span class="chip chip--pendiente" title=${`También en ${ch.map((c) => c.titulo).join(', ')}`}>choque de horario</span>` : ''}
               ${puedeEditar && new Date(a.fin) > new Date() && html` <${AvisoPersona} persona=${d.personas.find((y) => y.id === x.persona_id)}
                 texto=${textoAsignado(x.puesto, a, ministerio)} aviso=${avisoDe(x.persona_id)} />`}
               ${puedeEditar && html`<button class="quitar-x" aria-label=${`Quitar a ${nombreDe(d, x.persona_id)}`}

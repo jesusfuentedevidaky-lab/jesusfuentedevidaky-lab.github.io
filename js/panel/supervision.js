@@ -1,7 +1,7 @@
 // Supervisión pastoral: resumen de toda la iglesia, equipos, conversaciones, peticiones y registro de cambios.
 import { html, useState, useConsulta, datosDe, Cargando, ErrorCarga, Subpestanas, fmt } from './ui.js';
 import { sb } from '../conexion.js';
-import { nombreDe } from './datos.js';
+import { PersonaFila, NombrePersona } from './retrato.js';
 import { ListaEquipo } from './equipo.js';
 import { TodasLasConversaciones } from './chat.js';
 import { Solicitudes } from './solicitudes.js';
@@ -83,7 +83,7 @@ function Resumen({ d }) {
         <tbody>${d.ministerios.map((m) => {
           const lideres = d.integrantes.filter((i) => i.ministerio_id === m.id && !i.area_id && i.rol === 'lider');
           return html`<tr key=${m.id}><td><b>${m.nombre}</b></td>
-            <td>${lideres.length ? lideres.map((l) => nombreDe(d, l.persona_id)).join(', ') : html`<span class="chip chip--pendiente">Sin líder</span>`}</td>
+            <td>${lideres.length ? lideres.map((l) => html`<${PersonaFila} key=${l.id} d=${d} id=${l.persona_id} />`) : html`<span class="chip chip--pendiente">Sin líder</span>`}</td>
             <td>${new Set(d.integrantes.filter((i) => i.ministerio_id === m.id).map((i) => i.persona_id)).size}</td>
             <td>${d.areas.filter((a) => a.ministerio_id === m.id).length}</td>
             <td>${acts.filter((a) => a.ministerio_id === m.id).length}</td>
@@ -116,10 +116,10 @@ function Registro({ d }) {
   if (!c.datos) return html`<${Cargando} />`;
   const describir = (r) => {
     const x = r.datos || {};
-    if (r.tabla === 'integrantes') return `${nombreDe(d, x.persona_id)} en ${d.ministerios.find((m) => m.id === x.ministerio_id)?.nombre || 'un ministerio'} (${x.rol})`;
-    if (r.tabla === 'cargos_generales') return `${x.cargo} de ${nombreDe(d, x.persona_id)}`;
+    if (r.tabla === 'integrantes') return html`<${NombrePersona} d=${d} id=${x.persona_id} /> en ${d.ministerios.find((m) => m.id === x.ministerio_id)?.nombre || 'un ministerio'} (${x.rol})`;
+    if (r.tabla === 'cargos_generales') return html`${x.cargo} de <${NombrePersona} d=${d} id=${x.persona_id} />`;
     if (r.tabla === 'personas') return `${x.nombre}: ${x.estado}`;
-    if (r.tabla === 'puestos') return `${x.puesto}: ${nombreDe(d, x.persona_id)}`;
+    if (r.tabla === 'puestos') return html`${x.puesto}: <${NombrePersona} d=${d} id=${x.persona_id} />`;
     return x.titulo || x.nombre || '';
   };
   return html`<div class="bloque">
@@ -127,7 +127,7 @@ function Registro({ d }) {
     <p class="ayuda">Quién cambió qué y cuándo. Sirve para resolver dudas y para restaurar algo borrado por error.</p>
     ${c.datos.length === 0 ? html`<p class="vacio">Sin cambios todavía.</p>` : html`<div class="tabla-envoltura"><table class="tabla">
       <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr></thead>
-      <tbody>${c.datos.map((r) => html`<tr key=${r.id}><td>${fmt.fechaHora.format(new Date(r.hecho_en))}</td><td>${r.hecho_por ? nombreDe(d, r.hecho_por) : 'Sistema'}</td>
+      <tbody>${c.datos.map((r) => html`<tr key=${r.id}><td>${fmt.fechaHora.format(new Date(r.hecho_en))}</td><td>${r.hecho_por ? html`<${PersonaFila} d=${d} id=${r.hecho_por} />` : 'Sistema'}</td>
         <td>${ACCIONES[r.accion] || r.accion} · ${TABLAS[r.tabla] || r.tabla}</td><td>${describir(r)}</td></tr>`)}</tbody></table></div>`}
   </div>`;
 }

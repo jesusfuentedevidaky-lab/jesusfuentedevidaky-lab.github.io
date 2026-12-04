@@ -2,7 +2,7 @@
 // (Damas, Caballeros, Jóvenes, Evangelismo), guiones (Audiovisuales), devocionales.
 import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt, confirmar } from './ui.js';
 import { sb } from '../conexion.js';
-import { nombreDe } from './datos.js';
+import { NombrePersona } from './retrato.js';
 
 export const TIPOS_RECURSO = {
   leccion: 'Lección', coreografia: 'Coreografía', estudio: 'Estudio bíblico', bosquejo: 'Bosquejo',
@@ -46,7 +46,7 @@ export function Recursos({ d, p, m, textos = {} }) {
           <span class="fila__detalle">${TIPOS_RECURSO[r.tipo]}${r.cita ? ` · ${r.cita}` : ''}${r.cancion_id ? ` · ${cancion(r.cancion_id) || 'Canción'}` : ''}</span></span>
       </button></li>`)}</ul>
     ${ver && html`<${Modal} titulo=${ver.titulo} cerrar=${() => setVer(null)}>
-      <p class="fila__detalle">${TIPOS_RECURSO[ver.tipo]}${ver.fecha ? ` · para el ${fmt.dia.format(new Date(`${ver.fecha}T12:00`))}` : ''} · ${nombreDe(d, ver.creado_por)}</p>
+      <p class="fila__detalle">${TIPOS_RECURSO[ver.tipo]}${ver.fecha ? ` · para el ${fmt.dia.format(new Date(`${ver.fecha}T12:00`))}` : ''} · <${NombrePersona} d=${d} id=${ver.creado_por} /></p>
       ${ver.cita && html`<p class="cita-biblica">${ver.cita}</p>`}
       ${ver.cancion_id && html`<p>Canción: <b>${cancion(ver.cancion_id)}</b></p>`}
       ${ver.enlace && html`<p><a href=${ver.enlace} target="_blank" rel="noopener">Abrir enlace (video, documento…)</a></p>`}

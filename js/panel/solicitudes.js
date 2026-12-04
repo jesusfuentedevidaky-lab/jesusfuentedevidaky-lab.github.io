@@ -2,8 +2,7 @@
 // oración (las ve Oración), visitas (Bienvenida) y voluntarios (líder del ministerio elegido).
 import { html, useState, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt } from './ui.js';
 import { sb } from '../conexion.js';
-import { nombreDe } from './datos.js';
-import { PersonaFila } from './retrato.js';
+import { PersonaFila, NombrePersona } from './retrato.js';
 
 const TEXTOS = {
   oracion: { titulo: 'Peticiones de oración', vacio: 'No hay peticiones de oración. Cuando alguien escriba desde la página, aparecerá aquí.', atender: 'Marcar como orada' },
@@ -51,7 +50,7 @@ export function Solicitudes({ d, p, tipo, m = null, seguimientoEn = null }) {
           <p class="peticion__chips">
             ${tipo === 'oracion' && x.privada && html`<span class="chip chip--pendiente">Privada: no mencionar en el culto</span>`}
             ${tipo === 'oracion' && x.orando.length > 0 && html`<span class="chip">${x.orando.length} ${x.orando.length === 1 ? 'persona orando' : 'personas orando'}</span>`}
-            ${x.atendida_por && html`<span class="chip">Atendida por ${nombreDe(d, x.atendida_por)}</span>`}
+            ${x.atendida_por && html`<span class="chip">Atendida por <${NombrePersona} d=${d} id=${x.atendida_por} /></span>`}
           </p>
           ${x.testimonio && html`<blockquote class="testimonio">${x.testimonio}</blockquote>`}
           <div class="fila__acciones">

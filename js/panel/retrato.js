@@ -1,6 +1,6 @@
 // Fotos de perfil: subir la propia, mostrar el círculo con la foto (o las iniciales),
 // verla en grande y abrir el perfil de otra persona.
-import { html, useState, useEffect, useRef, Modal } from './ui.js';
+import { html, useState, useEffect, useRef, Modal, toast } from './ui.js';
 import { sb } from '../conexion.js';
 import { useUrl } from './adjuntos.js';
 import { telefonoWa } from './whatsapp.js';
@@ -75,10 +75,19 @@ export function NombrePersona({ d, id, texto }) {
     ${abierto && html`<${PerfilPersona} d=${d} id=${id} cerrar=${() => setAbierto(false)} />`}`;
 }
 
-// Foto + nombre en una fila. Los líderes pueden ampliar la foto y abrir el perfil.
-export function PersonaFila({ d, id, lider = false }) {
-  return html`<span class="persona-fila"><${Retrato} d=${d} id=${id} ampliar=${lider} />
-    ${lider ? html`<${NombrePersona} d=${d} id=${id} />` : html`<span>${persona(d, id).nombre}</span>`}</span>`;
+// Foto + nombre en una fila, en TODO el panel (regla del usuario): tocar la foto la amplía,
+// tocar el nombre abre el perfil (con «Enviar mensaje»). `lider` ya no se usa; se acepta por compatibilidad.
+export function PersonaFila({ d, id, tam = 'p' }) {
+  return html`<span class="persona-fila"><${Retrato} d=${d} id=${id} tam=${tam} ampliar />
+    <${NombrePersona} d=${d} id=${id} /></span>`;
+}
+
+// Abre (o crea) la conversación privada con esa persona y va a «Mensajes».
+export async function enviarMensajeA(id) {
+  const r = await sb.rpc('abrir_directo', { otra: id });
+  if (r.error) { toast(r.error.message || 'No se pudo abrir la conversación.', false); return false; }
+  location.hash = `mensajes/${r.data}`;
+  return true;
 }
 
 function rolEn(d, i) {
@@ -110,10 +119,11 @@ export function PerfilPersona({ d, id, cerrar }) {
         </div>
       </div>
 
-      <section>
-        <h4>Sobre mí</h4>
+      ${id !== d.yo.id && html`<p><button class="boton boton--principal mini" type="button"
+        onClick=${async () => { if (await enviarMensajeA(id)) cerrar(); }}>Enviar mensaje</button></p>`}
+      ${'acerca' in per && html`<section><h4>Sobre mí</h4>
         ${per.acerca ? html`<p class="perfil-persona__acerca">${per.acerca}</p>` : html`<p class="vacio">Todavía no ha escrito nada sobre sí.</p>`}
-      </section>
+      </section>`}
 
       ${servicio.length > 0 && html`<section><h4>Dónde sirve</h4>
         <ul class="perfil-persona__lista">${servicio.map(({ i, m }) => html`<li key=${i.id}><b>${m.nombre}</b> · ${rolEn(d, i)}</li>`)}</ul></section>`}

@@ -2,7 +2,7 @@
 // Los mensajes llegan en tiempo real. Los pastores pueden leer todas las conversaciones.
 import { html, useState, useEffect, useRef, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt, confirmar } from './ui.js';
 import { sb } from '../conexion.js';
-import { nombreDe } from './datos.js';
+import { PersonaFila } from './retrato.js';
 import { comprimirImagen, useGrabadora, puedeGrabar, subirAdjunto, borrarAdjunto, FotoChat, AudioChat, VisorFoto, mmss } from './adjuntos.js';
 import { toast } from './ui.js';
 
@@ -35,14 +35,16 @@ export function Chat({ d, p, m }) {
   </div>`;
 }
 
-function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
+export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], editarGrupo }) {
+  const directo = canal.tipo === 'directo';
   const [mensajes, setMensajes] = useState(null);
   const [error, setError] = useState(null);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const fondo = useRef();
   // Borrar: el autor solo durante el primer minuto; admin, pastores y líderes del ministerio, siempre.
-  const modera = p.veTodo || p.puede(m.id, 'chat');
+  // En un mensaje directo nadie modera: cada quien borra lo suyo durante el primer minuto.
+  const modera = !directo && (p.veTodo || (m && p.puede(m.id, 'chat')));
   const [, tic] = useState(0);
   const aTiempo = (x) => Date.now() - new Date(x.creado_en).getTime() < 60000;
   const puedeBorrar = (x) => modera || (x.persona_id === d.yo.id && aTiempo(x));
@@ -118,9 +120,9 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
   return html`<section class="chat__conversacion" aria-label=${titulo}>
     <header class="chat__cabeza"><h2>${titulo}</h2>
       ${canal.tipo === 'grupo' && html`<span class="fila__detalle">${miembros.length} ${miembros.length === 1 ? 'integrante' : 'integrantes'}</span>
-        ${p.puede(m.id, 'chat') && html`<button class="enlace" onClick=${editarGrupo}>Editar grupo</button>`}`}
+        ${m && p.puede(m.id, 'chat') && html`<button class="enlace" onClick=${editarGrupo}>Editar grupo</button>`}`}
     </header>
-    <p class="chat__aviso">Los pastores pueden leer esta conversación. «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
+    <p class="chat__aviso">${directo ? 'Conversación privada: solo ustedes dos pueden leerla.' : 'Los pastores pueden leer esta conversación.'} «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
     <div class="chat__mensajes" role="log" aria-live="polite">
       ${error && html`<p class="mensaje mensaje--error">${error}</p>`}
       ${!mensajes && !error && html`<${Cargando} />`}
@@ -131,7 +133,7 @@ function Conversacion({ d, p, m, canal, titulo, miembros, editarGrupo }) {
         diaAnterior = dia;
         const mio = x.persona_id === d.yo.id;
         return html`${separador}<div class=${`burbuja ${mio ? 'burbuja--mia' : ''}`} key=${x.id}>
-          ${!mio && html`<span class="burbuja__autor">${nombreDe(d, x.persona_id)}</span>`}
+          ${!mio && !directo && html`<span class="burbuja__autor"><${PersonaFila} d=${d} id=${x.persona_id} /></span>`}
           ${x.adjunto_tipo === 'imagen' && html`<${FotoChat} m=${x} abrir=${setVisor} />`}
           ${x.adjunto_tipo === 'audio' && html`<${AudioChat} m=${x} mio=${mio} />`}
           ${x.texto && html`<span class="burbuja__texto">${x.texto}</span>`}

@@ -9,6 +9,7 @@ import { Inicio } from './inicio.js';
 import { Calendario } from './calendario.js';
 import { Supervision } from './supervision.js';
 import { EditorWeb } from './editor-web.js';
+import { Mensajes } from './mensajes.js';
 import { Administracion } from './admin.js';
 import { Retrato } from './retrato.js';
 import { usePedidosNuevos, AvisoPedidos } from './pedidos.js';
@@ -117,6 +118,7 @@ function App({ sesion }) {
     { id: 'biblia', texto: 'Biblia' },
     { id: 'calendario', texto: 'Calendario' },
     ...misMinisterios.map((m) => ({ id: `m/${m.clave}`, texto: m.nombre })),
+    { id: 'mensajes', texto: 'Mensajes' },
     ...(p.veTodo ? [{ id: 'supervision', texto: 'Supervisión' }, { id: 'editor', texto: 'Editor web' }] : []),
     ...(p.admin ? [{ id: 'admin', texto: 'Administración', contador: pendientes + pedidosNuevos }] : []),
   ];
@@ -148,6 +150,7 @@ function App({ sesion }) {
         : seccion === 'calendario' ? html`<${Calendario} d=${d} p=${p} />`
         : seccion === 'supervision' && p.veTodo ? html`<${Supervision} d=${d} p=${p} />`
         : seccion === 'editor' && p.veTodo ? html`<${EditorWeb} />`
+        : seccion === 'mensajes' ? html`<${Mensajes} d=${d} p=${p} canalId=${leerRuta()[1] || null} />`
         : seccion === 'admin' && p.admin ? html`<${Administracion} key=${clave || 'admin'} d=${d} p=${p} recargar=${recargar} sub=${clave} />`
         : seccion === 'comunidad' ? html`<${Comunidad} d=${d} p=${p} />`
         : seccion === 'biblia' ? html`<${Biblia} d=${d} p=${p} ruta=${ruta.slice(1)} />`
