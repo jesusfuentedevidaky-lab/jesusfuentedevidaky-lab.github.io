@@ -35,7 +35,7 @@ export function Chat({ d, p, m }) {
   </div>`;
 }
 
-export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], editarGrupo }) {
+export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], editarGrupo, desde = null }) {
   const directo = canal.tipo === 'directo';
   const [mensajes, setMensajes] = useState(null);
   const [error, setError] = useState(null);
@@ -63,16 +63,18 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
 
   useEffect(() => {
     let vivo = true;
-    sb.from('mensajes').select('*').eq('canal_id', canal.id).order('creado_en', { ascending: false }).limit(150)
+    let q = sb.from('mensajes').select('*').eq('canal_id', canal.id);
+    if (desde) q = q.gt('creado_en', desde);
+    q.order('creado_en', { ascending: false }).limit(150)
       .then((r) => { if (!vivo) return; if (r.error) setError(r.error.message); else setMensajes(r.data.reverse()); });
     const sub = sb.channel(`mensajes-${canal.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes', filter: `canal_id=eq.${canal.id}` },
-        (e) => setMensajes((lista) => lista && !lista.some((x) => x.id === e.new.id) ? [...lista, e.new] : lista))
+        (e) => setMensajes((lista) => lista && !(desde && new Date(e.new.creado_en) <= new Date(desde)) && !lista.some((x) => x.id === e.new.id) ? [...lista, e.new] : lista))
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'mensajes' },
         (e) => setMensajes((lista) => lista && lista.filter((x) => x.id !== e.old.id)))
       .subscribe();
     return () => { vivo = false; sb.removeChannel(sub); };
-  }, [canal.id]);
+  }, [canal.id, desde]);
   useEffect(() => { fondo.current?.scrollIntoView({ block: 'end' }); }, [mensajes?.length]);
 
   const [foto, setFoto] = useState(null);       // foto elegida, esperando «Enviar»

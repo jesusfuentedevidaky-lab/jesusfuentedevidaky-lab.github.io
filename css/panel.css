@@ -733,7 +733,7 @@
 .mensajes__texto { display: grid; min-width: 0; }
 .mensajes__texto .fila__detalle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mensajes__conversacion { display: grid; gap: .5rem; min-width: 0; }
-.mensajes__con { margin: 0; }
+.mensajes__con { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
 .burbuja__autor .persona-fila { gap: .35rem; }
 .burbuja__autor .retrato--p { width: 1.4rem; height: 1.4rem; font-size: .6rem; }
 
