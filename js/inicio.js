@@ -71,6 +71,24 @@ pintarDomingo();
 
 // ---------- Cultos: los edita el pastor en el panel (Supervisión → Cultos de la página) ----------
 const horaTexto = (h, m) => new Intl.DateTimeFormat('es', { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(2000, 0, 1, h, m));
+async function cargarAvisosPublicos() {
+  try {
+    const sb = await db();
+    const { data, error } = await sb.from('avisos').select('id,titulo,texto,creado_en').eq('alcance', 'publico').order('creado_en', { ascending: false }).limit(3);
+    if (error || !data?.length) return;
+    const ul = document.getElementById('avisos-publicos');
+    for (const a of data) {
+      const li = document.createElement('li');
+      li.className = 'aviso-publico';
+      const h = document.createElement('h3'); h.textContent = a.titulo;
+      const t = document.createElement('p'); t.textContent = a.texto;
+      const f = document.createElement('small'); f.textContent = new Date(a.creado_en).toLocaleDateString('es', { day: 'numeric', month: 'long' });
+      li.append(h, t, f);
+      ul.append(li);
+    }
+    document.getElementById('avisos').hidden = false;
+  } catch { /* sin avisos públicos */ }
+}
 async function cargarCultos() {
   try {
     const sb = await db();
@@ -188,7 +206,7 @@ aplicarTextos();
 
 // Cargar datos cuando el navegador esté libre (no retrasa la portada).
 const cuandoPuedas = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
-window.addEventListener('load', () => cuandoPuedas(async () => { cargarMinisterios(); await cargarCultos(); agendaDesdePanel(); }));
+window.addEventListener('load', () => cuandoPuedas(async () => { cargarAvisosPublicos(); cargarMinisterios(); await cargarCultos(); agendaDesdePanel(); }));
 
 // ---------- Ofrendas ----------
 if (ENLACE_OFRENDAS) {

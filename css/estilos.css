@@ -243,3 +243,10 @@ cite { font-style: normal; }
 .texto-legal ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
 
 [hidden] { display: none !important; }
+
+/* ---------- Avisos públicos ---------- */
+.seccion[hidden] { display: none; }
+.avisos-publicos { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.aviso-publico { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 1.75rem; display: grid; gap: .5rem; align-content: start; }
+.aviso-publico p { white-space: pre-line; color: var(--gris); }
+.aviso-publico small { color: var(--gris); }
