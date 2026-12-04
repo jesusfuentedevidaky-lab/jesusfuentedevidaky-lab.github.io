@@ -128,6 +128,8 @@ cite { font-style: normal; }
 .horario__dia { font-weight: 600; color: var(--fuente); }
 .horario__hora { font-family: var(--serif); font-size: 2.4rem; line-height: 1.05; margin-top: auto; padding-top: 1rem; }
 .horario p { color: var(--gris); }
+.horario__predicacion { color: var(--tinta, #17354b) !important; font-weight: 600; font-style: italic; }
+.domingo__predicacion { font-size: .95rem; font-style: italic; color: #edd4ae; }
 .primera-vez { background: var(--noche); color: #fff; border-radius: var(--radio); padding: 1.75rem; display: grid; gap: .9rem; align-content: start; }
 .primera-vez ul { margin: 0; padding: 0; list-style: none; color: rgba(255,255,255,.85); display: grid; gap: .6rem; }
 .primera-vez li { padding-left: 1.1rem; position: relative; }

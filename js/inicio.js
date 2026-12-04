@@ -3,10 +3,12 @@
 import { ENLACE_OFRENDAS } from './config.js';
 
 // Horario fijo de respaldo, por si la agenda de la base de datos no carga.
-const HORARIO = [
-  { dia: 0, hora: 14, minuto: 0, titulo: 'Culto de adoración', duracionHoras: 2 },
-  { dia: 4, hora: 19, minuto: 30, titulo: 'Estudio bíblico y oración', duracionHoras: 1.5 },
+// Se reemplaza con los cultos que el pastor edita en el panel (tabla «cultos»).
+let HORARIO = [
+  { clave: 'domingo', dia: 0, hora: 14, minuto: 0, titulo: 'Culto de adoración', duracionHoras: 2 },
+  { clave: 'jueves', dia: 4, hora: 19, minuto: 30, titulo: 'Estudio bíblico y oración', duracionHoras: 1.5 },
 ];
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const LUGAR = 'Jesús Fuente de Vida, 8804 National Tpke, Fairdale, KY 40118';
 const ZONA = 'America/New_York';
 const fmtDia = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONA });
@@ -50,18 +52,63 @@ function proximosFijos(cantidad, desde = new Date()) {
     for (const h of HORARIO) {
       if (f.getDay() !== h.dia) continue;
       const inicio = enKentucky(f.getFullYear(), f.getMonth(), f.getDate(), h.hora, h.minuto);
-      if (inicio > desde) lista.push({ titulo: h.titulo, inicio, fin: new Date(inicio.getTime() + h.duracionHoras * 3600000) });
+      if (inicio > desde) lista.push({ clave: h.clave, titulo: h.titulo, inicio, fin: new Date(inicio.getTime() + h.duracionHoras * 3600000) });
     }
   }
   return lista.sort((a, b) => a.inicio - b.inicio).slice(0, cantidad);
 }
 
-// Próximo domingo en la tarjeta de la portada.
-const domingo = proximosFijos(4).find((e) => e.titulo.startsWith('Culto'));
-if (domingo) {
+// Próximo culto principal en la tarjeta de la portada.
+function pintarDomingo() {
+  const domingo = proximosFijos(4).find((e) => e.clave === 'domingo');
+  if (!domingo) return;
   const hoy = new Date().toLocaleDateString('en-CA', { timeZone: ZONA });
   const dia = domingo.inicio.toLocaleDateString('en-CA', { timeZone: ZONA });
-  document.getElementById('domingo-dia').textContent = dia === hoy ? 'Te esperamos hoy' : `Te esperamos el domingo ${fmtDiaCorto.format(domingo.inicio)}`;
+  const nombreDia = new Intl.DateTimeFormat('es', { weekday: 'long', timeZone: ZONA }).format(domingo.inicio);
+  document.getElementById('domingo-dia').textContent = dia === hoy ? 'Te esperamos hoy' : `Te esperamos el ${nombreDia} ${fmtDiaCorto.format(domingo.inicio)}`;
+}
+pintarDomingo();
+
+// ---------- Cultos: los edita el pastor en el panel (Supervisión → Cultos de la página) ----------
+const horaTexto = (h, m) => new Intl.DateTimeFormat('es', { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(2000, 0, 1, h, m));
+async function cargarCultos() {
+  try {
+    const sb = await db();
+    const { data, error } = await sb.from('cultos').select('clave,dia,hora,nombre,descripcion,predicacion,duracion_min').order('orden');
+    if (error || !data?.length) return;
+    HORARIO = data.map((c) => {
+      const [h, m] = c.hora.split(':').map(Number);
+      return { clave: c.clave, dia: c.dia, hora: h, minuto: m, titulo: c.nombre, duracionHoras: c.duracion_min / 60 };
+    });
+    for (const c of data) {
+      const [h, m] = c.hora.split(':').map(Number);
+      const hora = horaTexto(h, m);
+      const dia = mayuscula(DIAS[c.dia]);
+      const predica = c.predicacion ? `Predicación: «${c.predicacion}»` : '';
+      const art = document.querySelector(`[data-culto="${c.clave}"]`);
+      if (art) {
+        art.querySelector('.horario__dia').textContent = dia;
+        art.querySelector('h3').textContent = c.nombre;
+        const texto = art.querySelector('.horario__texto');
+        texto.textContent = c.descripcion || '';
+        texto.hidden = !c.descripcion;
+        const pred = art.querySelector('.horario__predicacion');
+        pred.textContent = predica;
+        pred.hidden = !predica;
+        art.querySelector('.horario__hora').textContent = hora;
+      }
+      const linea = document.querySelector(`[data-culto-linea="${c.clave}"]`);
+      if (linea) linea.textContent = `${dia}, ${c.nombre}: ${hora}`;
+      if (c.clave === 'domingo') {
+        document.getElementById('domingo-hora').textContent = `${c.nombre} · ${hora}`;
+        const pred = document.getElementById('domingo-predicacion');
+        pred.textContent = predica;
+        pred.hidden = !predica;
+      }
+    }
+    pintarDomingo();
+    pintarAgenda(proximosFijos(3));
+  } catch { /* se queda el horario escrito en la página */ }
 }
 
 // ---------- Agenda ----------
@@ -126,7 +173,7 @@ async function cargarMinisterios() {
 
 // Cargar datos cuando el navegador esté libre (no retrasa la portada).
 const cuandoPuedas = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
-window.addEventListener('load', () => cuandoPuedas(() => { agendaDesdePanel(); cargarMinisterios(); }));
+window.addEventListener('load', () => cuandoPuedas(async () => { cargarMinisterios(); await cargarCultos(); agendaDesdePanel(); }));
 
 // ---------- Ofrendas ----------
 if (ENLACE_OFRENDAS) {

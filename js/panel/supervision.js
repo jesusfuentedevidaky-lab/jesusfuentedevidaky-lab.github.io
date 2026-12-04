@@ -7,6 +7,7 @@ import { TodasLasConversaciones } from './chat.js';
 import { Solicitudes } from './solicitudes.js';
 import { Avisos } from './avisos.js';
 import { Inventario } from './inventario.js';
+import { CultosPublicos } from './cultos.js';
 
 export function Supervision({ d, p }) {
   const [vista, setVista] = useState('resumen');
@@ -14,11 +15,12 @@ export function Supervision({ d, p }) {
     <h1>Supervisión pastoral</h1>
     <p class="vista__sub">«Apacentad la grey de Dios que está entre vosotros, cuidando de ella» (1 Pedro 5:2).</p>
     <${Subpestanas} actual=${vista} cambiar=${setVista} pestanas=${[
-      { id: 'resumen', texto: 'Resumen' }, { id: 'equipos', texto: 'Equipos' }, { id: 'chat', texto: 'Conversaciones' },
+      { id: 'resumen', texto: 'Resumen' }, { id: 'cultos', texto: 'Cultos de la página' }, { id: 'equipos', texto: 'Equipos' }, { id: 'chat', texto: 'Conversaciones' },
       { id: 'oracion', texto: 'Oración' }, { id: 'visitas', texto: 'Visitas' }, { id: 'voluntarios', texto: 'Quieren servir' },
       { id: 'avisos', texto: 'Avisos generales' }, { id: 'inventario', texto: 'Inventario' }, { id: 'registro', texto: 'Registro de cambios' },
     ]} />
     ${vista === 'resumen' && html`<${Resumen} d=${d} />`}
+    ${vista === 'cultos' && html`<${CultosPublicos} />`}
     ${vista === 'equipos' && html`<${Equipos} d=${d} />`}
     ${vista === 'chat' && html`<${TodasLasConversaciones} d=${d} p=${p} />`}
     ${vista === 'oracion' && html`<${Solicitudes} d=${d} p=${p} tipo="oracion" />`}

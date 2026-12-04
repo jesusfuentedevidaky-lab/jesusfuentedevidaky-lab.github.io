@@ -64,7 +64,8 @@
         </div>
         <a class="domingo" href="#visitanos">
           <span class="domingo__dia" id="domingo-dia">Te esperamos el domingo</span>
-          <span class="domingo__hora">2:00 p. m.</span>
+          <span class="domingo__hora" id="domingo-hora">2:00 p. m.</span>
+          <span class="domingo__predicacion" id="domingo-predicacion" hidden></span>
           <span class="domingo__lugar">8804 National Tpke, Fairdale</span>
         </a>
       </div>
@@ -93,16 +94,18 @@
           <p>No necesitas saberlo todo ni tener tu vida resuelta. Nos alegra recibirte tal como eres, con toda tu familia.</p>
         </div>
         <div class="horarios">
-          <article class="horario">
+          <article class="horario" data-culto="domingo">
             <span class="horario__dia">Domingo</span>
             <h3>Culto de adoración</h3>
-            <p>Alabamos a Dios, oramos juntos y escuchamos su Palabra.</p>
+            <p class="horario__texto">Alabamos a Dios, oramos juntos y escuchamos su Palabra.</p>
+            <p class="horario__predicacion" hidden></p>
             <span class="horario__hora">2:00 p. m.</span>
           </article>
-          <article class="horario">
+          <article class="horario" data-culto="jueves">
             <span class="horario__dia">Jueves</span>
             <h3>Estudio bíblico y oración</h3>
-            <p>Un tiempo para aprender de la Biblia y orar unos por otros.</p>
+            <p class="horario__texto">Un tiempo para aprender de la Biblia y orar unos por otros.</p>
+            <p class="horario__predicacion" hidden></p>
             <span class="horario__hora">7:30 p. m.</span>
           </article>
           <aside class="primera-vez" aria-labelledby="titulo-esperar">
@@ -266,7 +269,7 @@
         </div>
         <div>
           <h3>Horarios</h3>
-          <ul><li>Domingo, culto: 2:00 p. m.</li><li>Jueves, estudio bíblico: 7:30 p. m.</li></ul>
+          <ul><li data-culto-linea="domingo">Domingo, culto: 2:00 p. m.</li><li data-culto-linea="jueves">Jueves, estudio bíblico: 7:30 p. m.</li></ul>
         </div>
         <div>
           <h3>Miembros</h3>
