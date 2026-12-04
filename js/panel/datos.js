@@ -49,11 +49,13 @@ export function calcularPermisos(d) {
   const areaTiene = (a, permiso) => (d.areaPermisos || []).some((x) => x.area_id === a && x.permiso === permiso);
   const puede = (m, permiso) => gestiona(m) || misInt.some((i) => i.ministerio_id === m && i.area_id && i.rol === 'lider' && areaTiene(i.area_id, permiso));
   const pertenece = (m) => misInt.some((i) => i.ministerio_id === m);
+  // ¿Alguna de mis áreas en este ministerio tiene ese permiso? (lo marca el líder del ministerio en Ajustes)
+  const areaPermite = (m, permiso) => misInt.some((i) => i.ministerio_id === m && i.area_id && areaTiene(i.area_id, permiso));
   const clave = (c) => d.ministerios.find((m) => m.clave === c)?.id;
   const perteneceClave = (c) => pertenece(clave(c));
   return {
     admin, pastor, pastora, veTodo: admin || pastor, misInt,
-    lideraMinisterio, lideraArea, gestiona, pertenece, clave, perteneceClave, puede, areaTiene,
+    lideraMinisterio, lideraArea, gestiona, pertenece, clave, perteneceClave, puede, areaTiene, areaPermite,
     esLider: admin || misInt.some((i) => i.rol === 'lider' && (!i.area_id || areaTiene(i.area_id, 'equipo'))),
     veCanciones: admin || pastor || ['alabanza', 'audiovisuales', 'danza'].some(perteneceClave),
     editaCanciones: ['alabanza', 'audiovisuales'].some((c) => puede(clave(c), 'canciones')),

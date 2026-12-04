@@ -23,14 +23,17 @@ import { Permisos } from './permisos.js';
 import { Ajustes } from './tesoreria/ajustes.js';
 
 const miembro = (p, m) => p.veTodo || p.pertenece(m.id);
+// Herramientas del ministerio: las ven el admin, los pastores y el líder del ministerio; los demás,
+// solo si su área tiene ese permiso en Ajustes (quien dirige el área la usa; los integrantes solo la ven).
+const accede = (permiso) => (p, m) => p.veTodo || p.lideraMinisterio(m.id) || p.areaPermite(m.id, permiso);
 
 // Piezas reutilizables.
-const programacion = (texto, textos) => ({ id: 'programacion', texto, ver: miembro, vista: (x) => html`<${Programacion} ...${x} textos=${{ titulo: texto, ...textos }} />` });
-const recursos = (texto, textos) => ({ id: 'recursos', texto, ver: miembro, vista: (x) => html`<${Recursos} ...${x} textos=${{ titulo: texto, ...textos }} />` });
-const inventario = (texto) => ({ id: 'inventario', texto, ver: miembro, vista: (x) => html`<${Inventario} ...${x} />` });
-const asistencia = (texto, textos) => ({ id: 'asistencia', texto, ver: miembro, vista: (x) => html`<${Asistencia} ...${x} textos=${{ titulo: texto, ...textos }} />` });
-const seguimiento = (texto, textos) => ({ id: 'seguimiento', texto, ver: miembro, vista: (x) => html`<${Seguimiento} ...${x} textos=${{ titulo: texto, ...textos }} />` });
-const canciones = (texto = 'Canciones') => ({ id: 'canciones', texto, ver: (p) => p.veCanciones, vista: (x) => html`<${Canciones} ...${x} />` });
+const programacion = (texto, textos) => ({ id: 'programacion', texto, ver: accede('programacion'), vista: (x) => html`<${Programacion} ...${x} textos=${{ titulo: texto, ...textos }} />` });
+const recursos = (texto, textos) => ({ id: 'recursos', texto, ver: accede('recursos'), vista: (x) => html`<${Recursos} ...${x} textos=${{ titulo: texto, ...textos }} />` });
+const inventario = (texto) => ({ id: 'inventario', texto, ver: accede('inventario'), vista: (x) => html`<${Inventario} ...${x} />` });
+const asistencia = (texto, textos) => ({ id: 'asistencia', texto, ver: accede('asistencia'), vista: (x) => html`<${Asistencia} ...${x} textos=${{ titulo: texto, ...textos }} />` });
+const seguimiento = (texto, textos) => ({ id: 'seguimiento', texto, ver: accede('seguimiento'), vista: (x) => html`<${Seguimiento} ...${x} textos=${{ titulo: texto, ...textos }} />` });
+const canciones = (texto = 'Canciones') => ({ id: 'canciones', texto, ver: (p, m) => p.veCanciones && (m.clave === 'danza' || accede('canciones')(p, m)), vista: (x) => html`<${Canciones} ...${x} />` });
 
 const comunes = [
   { id: 'pedidos', texto: 'Pedir cambios', ver: (p, m) => p.misInt.some((i) => i.ministerio_id === m.id && i.rol === 'lider'), vista: (x) => html`<${PedirCambios} ...${x} />` },
@@ -142,7 +145,7 @@ export const HERRAMIENTAS = {
     lema: 'El Hijo del Hombre no vino para ser servido, sino para servir. — Marcos 10:45',
     pestanas: [
       programacion('Turnos de cocina, servicio y ujieres', { tipos: ['culto', 'evento', 'reunion'], nuevo: 'Nuevo turno' }),
-      { id: 'inventario', texto: 'Inventario de la iglesia', ver: miembro, vista: (x) => html`<${Inventario} ...${x} general=${true} />` },
+      { id: 'inventario', texto: 'Inventario de la iglesia', ver: accede('inventario'), vista: (x) => html`<${Inventario} ...${x} general=${true} />` },
       asistencia('Conteo de asistencia', { grupos: ['Adultos', 'Niños', 'Visitantes'], ayuda: 'Los ujieres anotan cuántas personas hubo en cada culto.' }),
     ],
   },

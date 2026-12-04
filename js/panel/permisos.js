@@ -32,7 +32,7 @@ export function Permisos({ d, p, m, recargar, ids = [] }) {
 
   return html`<div class="bloque">
     <h2>Cargos y permisos de las áreas</h2>
-    <p class="ayuda">Ponle nombre al cargo de quien dirige cada área (por ejemplo «Director», «Coordinador» o «Encargado»); si lo dejas vacío se llama «Líder». El líder del ministerio lo gestiona todo; los integrantes pueden ver, pero no cambiar nada; quien dirige un área solo puede hacer lo que marques aquí.</p>
+    <p class="ayuda">Ponle nombre al cargo de quien dirige cada área (por ejemplo «Director», «Coordinador» o «Encargado»); si lo dejas vacío se llama «Líder». El líder del ministerio lo ve y gestiona todo. Cada área <b>solo ve las herramientas que marques aquí</b>: quien la dirige puede usarlas y modificarlas; sus integrantes solo verlas. Lo que no marques, no le aparece.</p>
     ${areas.length === 0 ? html`<p class="vacio">Este ministerio todavía no tiene áreas. Créalas en la pestaña Equipo y nombra a su líder.</p>`
     : areas.map((a) => {
       const nombres = lideres(a.id);
