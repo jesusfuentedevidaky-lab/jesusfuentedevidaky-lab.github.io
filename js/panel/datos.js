@@ -7,7 +7,7 @@ export async function cargarBase(miId) {
     sb.from('personas').select('*').eq('id', miId).single(),
     sb.from('cargos_generales').select('persona_id,cargo'),
     sb.from('ministerios').select('id,clave,nombre,descripcion,orden').order('orden'),
-    sb.from('areas').select('id,ministerio_id,nombre,descripcion').order('nombre'),
+    sb.from('areas').select('id,ministerio_id,nombre,descripcion,cargo').order('nombre'),
     sb.from('integrantes').select('id,persona_id,ministerio_id,area_id,rol'),
     sb.from('personas').select('id,nombre,correo,telefono,estado,creado_en,fecha_nacimiento,acerca,foto_url').order('nombre'),
     sb.from('habilidades').select('id,nombre,ministerio_id').order('nombre'),
@@ -66,6 +66,8 @@ export function calcularPermisos(d) {
   };
 }
 
+// Nombre del cargo de quien dirige un área (lo pone el líder del ministerio en Ajustes); vacío = «Líder».
+export const cargoDeArea = (d, areaId) => d.areas.find((a) => a.id === areaId)?.cargo || 'Líder';
 export const nombreDe = (d, id) => d.personas.find((p) => p.id === id)?.nombre || 'Persona';
 export const primerNombre = (d, id) => nombreDe(d, id).split(' ')[0];
 

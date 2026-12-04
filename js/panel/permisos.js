@@ -1,7 +1,8 @@
-// Permisos de las áreas: el líder del ministerio decide qué puede hacer cada líder de área.
+// Ajustes del ministerio: el líder del ministerio nombra el cargo de quien dirige cada área
+// (p. ej. «Director» en Transmisión) y decide qué puede hacer.
 // Los integrantes ven, pero no modifican; los líderes de área, solo lo que aquí se marque.
 // La base de datos aplica lo mismo (tabla area_permisos y función puede()).
-import { html, ejecutar } from './ui.js';
+import { html, useState, ejecutar } from './ui.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
 
@@ -30,14 +31,15 @@ export function Permisos({ d, p, m, recargar, ids = [] }) {
   dar ? `Permiso dado a ${a.nombre}.` : `Permiso quitado a ${a.nombre}.`, recargar);
 
   return html`<div class="bloque">
-    <h2>Permisos de las áreas</h2>
-    <p class="ayuda">El líder del ministerio lo gestiona todo. Los integrantes pueden ver, pero no cambiar nada. Cada <b>líder de área</b> solo puede hacer lo que marques aquí para su área.</p>
+    <h2>Cargos y permisos de las áreas</h2>
+    <p class="ayuda">Ponle nombre al cargo de quien dirige cada área (por ejemplo «Director», «Coordinador» o «Encargado»); si lo dejas vacío se llama «Líder». El líder del ministerio lo gestiona todo; los integrantes pueden ver, pero no cambiar nada; quien dirige un área solo puede hacer lo que marques aquí.</p>
     ${areas.length === 0 ? html`<p class="vacio">Este ministerio todavía no tiene áreas. Créalas en la pestaña Equipo y nombra a su líder.</p>`
     : areas.map((a) => {
       const nombres = lideres(a.id);
       return html`<section class="permisos-area" key=${a.id}>
         <h3>${a.nombre}</h3>
-        <p class="fila__detalle">${nombres.length ? `Líder: ${nombres.join(', ')}` : 'Todavía no tiene líder de área.'}</p>
+        <${NombreCargo} a=${a} edita=${edita} recargar=${recargar} />
+        <p class="fila__detalle">${nombres.length ? `${a.cargo || 'Líder'}: ${nombres.join(', ')}` : `Todavía nadie tiene este cargo. Asígnalo en la pestaña Equipo.`}</p>
         <ul class="permisos-lista">${lista.map((x) => html`<li key=${x.id}>
           <label class="interruptor"><input type="checkbox" checked=${tiene(a.id, x.id)} disabled=${!edita}
             onChange=${(e) => cambiar(a, x.id, e.target.checked)} /> ${x.texto}</label>
@@ -45,4 +47,23 @@ export function Permisos({ d, p, m, recargar, ids = [] }) {
       </section>`;
     })}
   </div>`;
+}
+
+function NombreCargo({ a, edita, recargar }) {
+  const [valor, setValor] = useState(a.cargo || '');
+  const limpio = valor.trim().replace(/\s+/g, ' ');
+  const cambia = limpio !== (a.cargo || '');
+  const guardar = (e) => {
+    e.preventDefault();
+    if (!cambia) return;
+    ejecutar(() => sb.from('areas').update({ cargo: limpio || null }).eq('id', a.id),
+      limpio ? `Cargo de ${a.nombre}: «${limpio}».` : `${a.nombre} vuelve a usar «Líder».`, recargar);
+  };
+  if (!edita) return html`<p class="fila__detalle">Cargo: <b>${a.cargo || 'Líder'}</b></p>`;
+  return html`<form class="agregar agregar--sin-borde" onSubmit=${guardar}>
+    <div class="campo"><label for=${`cargo-${a.id}`}>Nombre del cargo</label>
+      <input id=${`cargo-${a.id}`} value=${valor} maxlength="40" placeholder="Líder"
+        onInput=${(e) => setValor(e.target.value)} /></div>
+    <button class="boton boton--principal mini" type="submit" disabled=${!cambia}>Guardar</button>
+  </form>`;
 }

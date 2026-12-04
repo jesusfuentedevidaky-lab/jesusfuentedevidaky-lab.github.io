@@ -1,7 +1,7 @@
-// Equipo de un ministerio: integrantes, áreas (crear, renombrar, borrar) y líderes de área.
+// Equipo de un ministerio: integrantes, áreas (crear, renombrar, borrar) y quien dirige cada área (su cargo se nombra en Ajustes).
 import { html, useState, ejecutar, confirmar } from './ui.js';
 import { sb } from '../conexion.js';
-import { nombreDe } from './datos.js';
+import { nombreDe, cargoDeArea } from './datos.js';
 import { PersonaFila } from './retrato.js';
 import { BandejaServir } from './servir.js';
 
@@ -83,7 +83,7 @@ export function ListaEquipo({ d, filas, puedeQuitar = () => false, recargar, lid
     || nombreDe(d, x.persona_id).localeCompare(nombreDe(d, y.persona_id)));
   return html`<ul class="filas">${orden.map((i) => html`<li class="fila" key=${i.id}>
     <span class="fila__datos fila__nombre"><${PersonaFila} d=${d} id=${i.persona_id} lider=${lider} /></span>
-    <span class="chip ${i.rol === 'lider' ? 'chip--lider' : ''}">${i.rol === 'lider' ? 'Líder' : 'Servidor'}</span>
+    <span class="chip ${i.rol === 'lider' ? 'chip--lider' : ''}">${i.rol !== 'lider' ? 'Servidor' : i.area_id ? cargoDeArea(d, i.area_id) : 'Líder'}</span>
     ${puedeQuitar(i) && html`<button class="boton boton--peligro mini"
       onClick=${async () => await confirmar(`¿Quitar a ${nombreDe(d, i.persona_id)}?`) && ejecutar(() => sb.from('integrantes').delete().eq('id', i.id), 'Persona quitada.', recargar)}>Quitar</button>`}
   </li>`)}</ul>`;
@@ -110,7 +110,7 @@ function AgregarPersona({ d, recargar, ministerioId, areaId, roles }) {
       </select></div>
     ${roles.length > 1 && html`<div class="campo" style="flex:0 1 10rem"><label for=${`${idBase}-rol`}>Como</label>
       <select id=${`${idBase}-rol`} value=${rol} onChange=${(e) => setRol(e.target.value)}>
-        <option value="servidor">Servidor</option><option value="lider">Líder del área</option>
+        <option value="servidor">Servidor</option><option value="lider">${areaId ? cargoDeArea(d, areaId) : 'Líder'}</option>
       </select></div>`}
     <button class="boton boton--principal mini" type="submit" disabled=${!persona}>Agregar</button>
   </form>`;

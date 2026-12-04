@@ -40,7 +40,7 @@ const comunes = [
   { id: 'avisos', texto: 'Avisos', ver: miembro, vista: (x) => html`<${Avisos} ...${x} />` },
   { id: 'voluntarios', texto: 'Quieren servir', ver: (p, m) => p.veTodo || p.lideraMinisterio(m.id),
     vista: (x) => html`<${Solicitudes} ...${x} tipo="voluntario" />` },
-  { id: 'permisos', texto: 'Permisos', ver: (p, m) => p.veTodo || p.lideraMinisterio(m.id),
+  { id: 'permisos', texto: 'Ajustes', ver: (p, m) => p.veTodo || p.lideraMinisterio(m.id),
     vista: (x) => html`<${Permisos} ...${x} ids=${pestanasDe(x.p, x.m).map((t) => t.id)} />` },
 ];
 

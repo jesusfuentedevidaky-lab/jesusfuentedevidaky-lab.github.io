@@ -83,7 +83,7 @@ export function PersonaFila({ d, id, lider = false }) {
 
 function rolEn(d, i) {
   const area = i.area_id && d.areas.find((a) => a.id === i.area_id)?.nombre;
-  if (i.rol === 'lider') return area ? `Líder del área ${area}` : 'Líder del ministerio';
+  if (i.rol === 'lider') return area ? `${d.areas.find((a) => a.id === i.area_id)?.cargo || 'Líder'} · ${area}` : 'Líder del ministerio';
   return area ? `Servidor · ${area}` : 'Servidor';
 }
 

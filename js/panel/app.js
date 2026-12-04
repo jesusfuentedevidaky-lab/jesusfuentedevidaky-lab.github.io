@@ -36,8 +36,10 @@ function Ministerio({ d, p, m, herramienta, ir, recargar }) {
   const actual = pestanas.find((t) => t.id === herramienta) || pestanas[0];
   const lema = lemaDe(m);
   const rol = p.lideraMinisterio(m.id) ? 'Líder del ministerio'
-    : p.misInt.some((i) => i.ministerio_id === m.id && i.rol === 'lider') ? 'Líder de área'
-    : p.pertenece(m.id) ? 'Servidor' : p.pastor ? 'Vista pastoral' : p.admin ? 'Administrador' : '';
+    : p.misInt.filter((i) => i.ministerio_id === m.id && i.rol === 'lider' && i.area_id)
+      .map((i) => { const a = d.areas.find((x) => x.id === i.area_id); return a ? `${a.cargo || 'Líder'} · ${a.nombre}` : ''; })
+      .filter(Boolean).join(' / ') || (p.misInt.some((i) => i.ministerio_id === m.id && i.rol === 'lider') ? 'Líder de área' : '')
+    || (p.pertenece(m.id) ? 'Servidor' : p.pastor ? 'Vista pastoral' : p.admin ? 'Administrador' : '');
   return html`<section class="vista contenedor">
     <header class="ministerio__cabeza">
       <div><h1>${m.nombre}</h1>${rol && html`<span class="chip chip--lider">${rol}</span>`}</div>
