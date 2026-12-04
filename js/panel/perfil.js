@@ -7,7 +7,7 @@ import { telefonoWa } from './whatsapp.js';
 
 export function Perfil({ d, recargar }) {
   const [f, setF] = useState({ nombre: d.yo.nombre, telefono: d.yo.telefono || '', fecha_nacimiento: d.yo.fecha_nacimiento || '',
-    avisos_whatsapp: !!d.yo.avisos_whatsapp, acerca: d.yo.acerca || '', direccion: d.yo.direccion || '' });
+    avisos_whatsapp: !!d.yo.avisos_whatsapp, avisos_correo: !!d.yo.avisos_correo, acerca: d.yo.acerca || '', direccion: d.yo.direccion || '' });
   const [subiendo, setSubiendo] = useState(false);
   const elegir = useRef();
   const cambiarFoto = async (e) => { const a = e.target.files?.[0]; e.target.value = ''; if (!a) return; setSubiendo(true); try { await subirFotoPerfil(d.yo, a); toast('Foto de perfil guardada.'); await recargar(); } catch (err) { avisar(mensajeError(err)); } finally { setSubiendo(false); } };
@@ -24,6 +24,7 @@ export function Perfil({ d, recargar }) {
     if (f.avisos_whatsapp && !f.telefono.trim()) return avisar('Para recibir avisos por WhatsApp, escribe tu teléfono.');
     const cambios = { nombre: f.nombre.trim(), telefono: f.telefono.trim() || null, fecha_nacimiento: f.fecha_nacimiento || null };
     if ('avisos_whatsapp' in d.yo) cambios.avisos_whatsapp = f.avisos_whatsapp;
+    if ('avisos_correo' in d.yo) cambios.avisos_correo = f.avisos_correo;
     if ('acerca' in d.yo) cambios.acerca = f.acerca.trim() || null;
     if ('direccion' in d.yo) cambios.direccion = f.direccion.trim().replace(/\s+/g, ' ') || null;
     ejecutar(() => sb.from('personas').update(cambios).eq('id', d.yo.id), 'Perfil guardado.', recargar);
@@ -61,6 +62,8 @@ export function Perfil({ d, recargar }) {
           <${Campo} id="pf-nombre" etiqueta="Nombre completo"><input id="pf-nombre" required maxlength="120" value=${f.nombre} onInput=${set('nombre')} /><//>
           <${Campo} id="pf-tel" etiqueta="Teléfono" ayuda=${telOk ? 'Lo ven tus líderes y los pastores. Si no es de EE. UU., ponlo con código de país.' : 'Faltan dígitos: escribe los 10 números (ej.: 502 555 1234).'}><input id="pf-tel" type="tel" maxlength="30" autocomplete="tel" placeholder="502 555 1234" value=${f.telefono} onInput=${set('telefono')} aria-invalid=${!telOk} /><//>
           <label class="casilla"><input type="checkbox" checked=${f.avisos_whatsapp} onChange=${set('avisos_whatsapp')} /> Avisarme por WhatsApp cuando me asignen a un ensayo, culto o turno, o si cambia o se cancela</label>
+          <label class="casilla"><input type="checkbox" checked=${f.avisos_correo} onChange=${set('avisos_correo')} /> Recibir correos de la iglesia en ${d.yo.correo}: cuando me asignen a un culto, ensayo o reunión, si algo cambia o se cancela, y respuestas a mis pedidos.</label>
+          <p class="ayuda">Los envía la cuenta de la iglesia. Puedes desactivarlo cuando quieras.</p>
           ${'direccion' in d.yo && html`<${Campo} id="pf-dir" etiqueta="Dirección" ayuda="Opcional. La ven la administración, los pastores y tus líderes."><input id="pf-dir" maxlength="200" autocomplete="street-address" value=${f.direccion} onInput=${set('direccion')} /><//>`}
           <${Campo} id="pf-nac" etiqueta="Cumpleaños" ayuda="Para celebrarte en la iglesia."><input id="pf-nac" type="date" value=${f.fecha_nacimiento} onInput=${set('fecha_nacimiento')} /><//>
           <${Campo} id="pf-acerca" etiqueta="Sobre mí" ayuda="Lo que te gusta, a qué te dedicas, cómo te gusta servir. Lo ven tus líderes y los pastores."><textarea id="pf-acerca" rows="3" maxlength="600" value=${f.acerca} onInput=${set('acerca')}></textarea><//>

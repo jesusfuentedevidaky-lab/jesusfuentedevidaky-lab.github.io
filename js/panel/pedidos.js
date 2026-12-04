@@ -1,7 +1,7 @@
 // Pedidos a la administración: los líderes de ministerio y los pastores piden agregar, quitar o cambiar algo
 // (herramientas del ministerio, página web o panel); la cuenta de administración los recibe como aviso interno y los responde.
-import { html, useState, useConsulta, datosDe, ejecutar, confirmar, avisar, Campo, fmt, Cargando, ErrorCarga } from './ui.js';
-import { sb } from '../conexion.js';
+import { html, useState, useConsulta, datosDe, ejecutar, confirmar, avisar, Campo, toast, fmt, Cargando, ErrorCarga } from './ui.js';
+import { sb, mensajeError } from '../conexion.js';
 import { PersonaFila } from './retrato.js';
 
 export const TIPOS_PEDIDO = { agregar: 'Agregar algo', quitar: 'Quitar algo', modificar: 'Cambiar algo', otro: 'Otro' };
@@ -19,7 +19,7 @@ const GUIA = {
 };
 const ESTADOS = { nuevo: 'Recibido', en_proceso: 'En proceso', hecho: 'Hecho', descartado: 'Descartado' };
 const CHIP = { nuevo: 'chip--pendiente', en_proceso: 'chip--pendiente', hecho: 'chip--lider', descartado: '' };
-const CAMPOS = 'id,persona_id,ministerio_id,tipo,titulo,detalle,estado,respuesta,respondido_en,creado_en,donde';
+const CAMPOS = 'id,persona_id,ministerio_id,tipo,titulo,detalle,estado,respuesta,respondido_en,creado_en,donde,avisado_en';
 const nombreMin = (d, id) => (id ? d.ministerios.find((m) => m.id === id)?.nombre || 'Ministerio' : 'General');
 const textoDonde = (d, x) => (x.donde === 'ministerio' ? `Herramientas de ${nombreMin(d, x.ministerio_id)}` : DONDE[x.donde] || '');
 
@@ -119,6 +119,17 @@ function Pedido({ d, x, listo }) {
     await ejecutar(() => sb.rpc('responder_pedido_admin', { pedido: x.id, nuevo_estado: estado, texto: texto.trim() }), 'Pedido actualizado.', listo);
     setEnviando(false); setTexto('');
   };
+  const avisarCorreo = async () => {
+    setEnviando(true);
+    const r = await sb.rpc('avisar_pedido_por_correo', { pedido: x.id });
+    setEnviando(false);
+    if (r.error) return avisar(mensajeError(r.error));
+    if (r.data === 'enviado') toast('Correo enviado a la persona.');
+    else if (r.data === 'sin_permiso') avisar('Esta persona no activó los correos en su perfil, así que no se le puede escribir. Puedes avisarle por Mensajes.');
+    else if (r.data === 'sin_configurar') avisar('El correo de la iglesia todavía no está conectado.');
+    else avisar('No se pudo enviar el correo.');
+    listo();
+  };
   const abierto = ['nuevo', 'en_proceso'].includes(x.estado);
   return html`<li class="fila fila--columna solicitud-servir">
     <span class="persona-y-lugar"><span class="fila__nombre">${x.titulo}</span>
@@ -136,6 +147,8 @@ function Pedido({ d, x, listo }) {
       ${abierto && html`<button class="boton boton--peligro mini" type="button" disabled=${enviando} onClick=${() => responder('descartado')}>Descartar</button>`}
       ${!abierto && html`<button class="boton boton--borde-oscuro mini" type="button" disabled=${enviando} onClick=${() => responder(x.estado)}>Guardar respuesta</button>
         <button class="enlace" type="button" disabled=${enviando} onClick=${() => responder('en_proceso')}>Reabrir</button>`}
+      <button class="boton boton--borde-oscuro mini" type="button" disabled=${enviando} onClick=${avisarCorreo}>Avisarle por correo</button>
     </span>
+    ${x.avisado_en && html`<small class="fila__detalle">Avisado por correo el ${fmt.fechaHora.format(new Date(x.avisado_en))}</small>`}
   </li>`;
 }
