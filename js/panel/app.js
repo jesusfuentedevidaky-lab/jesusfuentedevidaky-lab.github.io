@@ -12,13 +12,14 @@ import { Administracion } from './admin.js';
 import { Retrato } from './retrato.js';
 import { usePedidosNuevos, AvisoPedidos } from './pedidos.js';
 import { Perfil } from './perfil.js';
+import { PerfilInicial } from './perfil-inicial.js';
 import { Comunidad } from './comunidad.js';
 import { Biblia } from './biblia.js';
 import { DosPasos, nivelSesion } from './seguridad.js';
 
 const leerRuta = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 
-function Espera({ yo, salir }) {
+function Espera({ d, yo, salir, recargar }) {
   const rechazado = yo.estado === 'rechazado';
   return html`<main class="espera contenedor">
     <img src="img/logo.webp" alt="" width="72" height="72" />
@@ -27,6 +28,7 @@ function Espera({ yo, salir }) {
       ? 'Si crees que es un error, habla con el pastor o el administrador de la iglesia.'
       : 'Tu cuenta está creada. El administrador la revisará pronto; cuando te aprueben y te asignen un ministerio, aquí verás tus herramientas.'}</p>
     ${!rechazado && html`<p class="espera__versiculo">«Cada uno según el don que ha recibido, minístrelo a los otros.» — 1 Pedro 4:10</p>`}
+    ${!rechazado && html`<${PerfilInicial} d=${d} recargar=${recargar} />`}
     <button class="boton boton--borde-oscuro" onClick=${salir}>Salir</button>
   </main>`;
 }
@@ -89,7 +91,7 @@ function App({ sesion }) {
   if (error) return html`<main class="espera contenedor"><h1>No se pudo cargar tu panel</h1><p>${error}</p>
     <button class="boton boton--principal" onClick=${recargar}>Reintentar</button></main>`;
   if (!d) return html`<p class="panel__cargando">Cargando tu panel…</p>`;
-  if (d.yo.estado !== 'aprobado') return html`<${Espera} yo=${d.yo} salir=${salir} />`;
+  if (d.yo.estado !== 'aprobado') return html`<${Espera} d=${d} yo=${d.yo} salir=${salir} recargar=${recargar} />`;
 
   const real = calcularPermisos(d);
   // La cuenta de administración no entra sin el segundo paso (la base de datos tampoco le da poderes sin él).

@@ -6,6 +6,7 @@ import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, d
 import { telefonoWa } from './whatsapp.js';
 import { sb } from '../conexion.js';
 import { nombreDe } from './datos.js';
+import { Retrato } from './retrato.js';
 
 export function Administracion({ d, p, recargar, sub }) {
   const pendientes = d.personas.filter((x) => x.estado === 'pendiente');
@@ -53,8 +54,11 @@ function Cuentas({ d, pendientes, recargar }) {
     <p class="ayuda">Aprueba solo a personas que conoces de la iglesia. Después, nómbralas en un ministerio.</p>
     ${pendientes.length === 0 ? html`<p class="vacio">No hay cuentas esperando.</p>` : html`<ul class="filas">
       ${pendientes.map((x) => html`<li class="fila" key=${x.id}>
+        <${Retrato} d=${d} id=${x.id} tam="m" ampliar />
         <span class="fila__datos"><span class="fila__nombre">${x.nombre}</span>
-          <span class="fila__detalle">${x.correo} · se registró el ${new Date(x.creado_en).toLocaleDateString('es')}</span></span>
+          <span class="fila__detalle">${x.correo} · se registró el ${new Date(x.creado_en).toLocaleDateString('es')}</span>
+          ${(x.telefono || x.direccion) && html`<span class="fila__detalle">${[x.telefono, x.direccion].filter(Boolean).join(' · ')}</span>`}
+          ${!x.foto_url && !x.telefono && html`<span class="fila__detalle">Todavía no puso foto ni teléfono.</span>`}</span>
         <span class="fila__acciones">
           <button class="boton boton--principal mini" onClick=${() => revisar(x.id, 'aprobado')}>Aprobar</button>
           <button class="boton boton--peligro mini" onClick=${async () => await confirmar(`¿Rechazar la cuenta de ${x.nombre}?`) && revisar(x.id, 'rechazado')}>Rechazar</button>

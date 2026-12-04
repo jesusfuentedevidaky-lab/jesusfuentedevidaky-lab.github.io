@@ -711,3 +711,10 @@
 @media (prefers-reduced-motion: reduce) { .invitar__qr { transition: none; } }
 .aviso-pedidos { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
 .aviso-pedidos p { margin: 0; }
+
+/* Perfil opcional mientras la cuenta espera aprobación */
+.perfil-inicial { width: 100%; text-align: left; margin-top: .5rem; }
+.perfil-inicial h2 { font-size: 1.3rem; }
+.perfil-inicial__acciones { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.perfil-inicial__cerrado { font-size: .95rem; }
+.perfil-inicial__cerrado .enlace { margin-left: .4rem; }
