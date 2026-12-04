@@ -100,7 +100,8 @@ async function cargarCultos() {
       const linea = document.querySelector(`[data-culto-linea="${c.clave}"]`);
       if (linea) linea.textContent = `${dia}, ${c.nombre}: ${hora}`;
       if (c.clave === 'domingo') {
-        document.getElementById('domingo-hora').textContent = `${c.nombre} · ${hora}`;
+        document.getElementById('domingo-nombre').textContent = c.nombre;
+        document.getElementById('domingo-hora').textContent = hora;
         const pred = document.getElementById('domingo-predicacion');
         pred.textContent = predica;
         pred.hidden = !predica;
