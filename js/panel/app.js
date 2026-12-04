@@ -8,6 +8,7 @@ import { pestanasDe, lemaDe } from './herramientas.js';
 import { Inicio } from './inicio.js';
 import { Calendario } from './calendario.js';
 import { Supervision } from './supervision.js';
+import { EditorWeb } from './editor-web.js';
 import { Administracion } from './admin.js';
 import { Retrato } from './retrato.js';
 import { usePedidosNuevos, AvisoPedidos } from './pedidos.js';
@@ -116,7 +117,7 @@ function App({ sesion }) {
     { id: 'biblia', texto: 'Biblia' },
     { id: 'calendario', texto: 'Calendario' },
     ...misMinisterios.map((m) => ({ id: `m/${m.clave}`, texto: m.nombre })),
-    ...(p.veTodo ? [{ id: 'supervision', texto: 'Supervisión' }] : []),
+    ...(p.veTodo ? [{ id: 'supervision', texto: 'Supervisión' }, { id: 'editor', texto: 'Editor web' }] : []),
     ...(p.admin ? [{ id: 'admin', texto: 'Administración', contador: pendientes + pedidosNuevos }] : []),
   ];
   const activo = mActual ? `m/${mActual.clave}` : seccion;
@@ -146,6 +147,7 @@ function App({ sesion }) {
       ${mActual ? html`<${Ministerio} key=${mActual.id} d=${d} p=${p} m=${mActual} herramienta=${herramienta} ir=${ir} recargar=${recargar} />`
         : seccion === 'calendario' ? html`<${Calendario} d=${d} p=${p} />`
         : seccion === 'supervision' && p.veTodo ? html`<${Supervision} d=${d} p=${p} />`
+        : seccion === 'editor' && p.veTodo ? html`<${EditorWeb} />`
         : seccion === 'admin' && p.admin ? html`<${Administracion} key=${clave || 'admin'} d=${d} p=${p} recargar=${recargar} sub=${clave} />`
         : seccion === 'comunidad' ? html`<${Comunidad} d=${d} p=${p} />`
         : seccion === 'biblia' ? html`<${Biblia} d=${d} p=${p} ruta=${ruta.slice(1)} />`

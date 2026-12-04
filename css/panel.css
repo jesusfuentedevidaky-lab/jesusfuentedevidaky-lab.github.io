@@ -718,3 +718,9 @@
 .perfil-inicial__acciones { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 .perfil-inicial__cerrado { font-size: .95rem; }
 .perfil-inicial__cerrado .enlace { margin-left: .4rem; }
+
+/* Editor web */
+.editor-web__buscar { max-width: 28rem; margin: 1rem 0; }
+.editor-web__grupo { border-top: 1px solid var(--linea, #ddd); padding-top: 1rem; margin-top: 1.25rem; display: grid; gap: .75rem; }
+.editor-web__grupo h3 { font-size: 1.15rem; }
+.editor-web__texto textarea, .editor-web__texto input { width: 100%; }

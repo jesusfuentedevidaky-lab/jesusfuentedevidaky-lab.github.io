@@ -172,6 +172,20 @@ async function cargarMinisterios() {
   } catch { /* se quedan los textos de la página */ }
 }
 
+// ---------- Textos cambiados por el pastor (Panel → Editor web) ----------
+// Solo texto (textContent), nunca HTML.
+async function aplicarTextos() {
+  try {
+    const sb = await db();
+    const { data, error } = await sb.from('textos_web').select('clave,valor');
+    if (error || !data?.length) return;
+    for (const { clave, valor } of data) {
+      for (const el of document.querySelectorAll(`[data-texto="${CSS.escape(clave)}"]`)) el.textContent = valor;
+    }
+  } catch { /* se quedan los textos originales */ }
+}
+aplicarTextos();
+
 // Cargar datos cuando el navegador esté libre (no retrasa la portada).
 const cuandoPuedas = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
 window.addEventListener('load', () => cuandoPuedas(async () => { cargarMinisterios(); await cargarCultos(); agendaDesdePanel(); }));
