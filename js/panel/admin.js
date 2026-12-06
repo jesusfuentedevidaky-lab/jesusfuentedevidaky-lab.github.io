@@ -109,14 +109,13 @@ function Personas({ d, recargar }) {
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'pastora')} onChange=${(e) => cambiarCargo(x.id, 'pastora', e.target.checked)} /> Pastora</label>
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'admin')} disabled=${x.id === d.yo.id}
           onChange=${async (e) => { const marcar = e.target.checked; e.target.checked = !marcar; if (!marcar || await confirmar(`¿Dar a ${x.nombre} control total del sistema?`, { si: 'Sí, hacerlo administrador' })) cambiarCargo(x.id, 'admin', marcar); }} /> Administrador</label>
-        ${esLider(x.id) && html`<label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'anciano')} onChange=${(e) => cambiarCargo(x.id, 'anciano', e.target.checked)} /> Anciano</label>
-          <small class="ayuda">Rango para líderes de alto rango; se ve en su perfil</small>`}
+        ${esLider(x.id) && html`<label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'anciano')} onChange=${(e) => cambiarCargo(x.id, 'anciano', e.target.checked)} /> Anciano</label>`}
         ${x.id !== d.yo.id && !tiene(x.id, 'admin') && html`<button class="enlace enlace--peligro" type="button" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar cuenta</button>`}
       </span></li>`)}</ul>
   </div>`;
 }
 
-function MiembrosJunta({ d }) {
+export function MiembrosJunta({ d, alGuardar }) {
   const { datos, error, cargando, recargar } = useConsulta(async () =>
     datosDe(await sb.from('canal_miembros').select('persona_id').eq('canal_id', d.junta.id)), [d.junta.id]);
   const [marcados, setMarcados] = useState(null);
@@ -134,7 +133,7 @@ function MiembrosJunta({ d }) {
     try {
       if (altas.length) datosDe(await sb.from('canal_miembros').insert(altas.map((persona_id) => ({ canal_id: d.junta.id, persona_id }))));
       if (bajas.length) datosDe(await sb.from('canal_miembros').delete().eq('canal_id', d.junta.id).in('persona_id', bajas));
-      toast('Miembros de la junta guardados.'); setMarcados(null); await recargar();
+      toast('Miembros de la junta guardados.'); setMarcados(null); await recargar(); alGuardar?.();
     } catch (e) { avisar(mensajeError(e)); }
   };
   return html`<div class="bloque"><h2>Junta</h2>
