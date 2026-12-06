@@ -245,7 +245,7 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
       ${canal.tipo === 'grupo' && html`<span class="fila__detalle">${miembros.length} ${miembros.length === 1 ? 'integrante' : 'integrantes'}</span>
         ${m && p.puede(m.id, 'chat') && html`<button class="enlace" onClick=${editarGrupo}>Editar grupo</button>`}`}
     </header>
-    <p class="chat__aviso">${directo ? 'Conversación privada: solo ustedes dos pueden leerla.' : canal.tipo === 'junta' ? 'Conversación privada de la junta: solo la leen sus miembros, los pastores y la administración.' : 'Los pastores pueden leer esta conversación.'} «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
+    <p class="chat__aviso">${directo ? 'Conversación privada: solo ustedes dos pueden leerla.' : canal.tipo === 'junta' ? 'Conversación privada de la junta.' : 'Los pastores pueden leer esta conversación.'} «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
     ${avanzado && (mensajes || []).some((x) => x.fijado_en) && html`<div class="chat__fijados">
       <strong>📌 Fijados (${mensajes.filter((x) => x.fijado_en).length})</strong>
       <ul>${mensajes.filter((x) => x.fijado_en).map((x) => html`<li key=${x.id}><button type="button" class="enlace" onClick=${() => irA(x.id)}>

@@ -14,7 +14,7 @@ export function Junta({ d, p }) {
   const otros = (datos || []).map((x) => x.persona_id).filter((id) => !ids.has(id));
   return html`<section class="vista contenedor">
     <h1>Junta</h1>
-    <p class="ayuda">Conversación privada de la junta: solo la ven sus miembros, los pastores y la administración.</p>
+    <p class="ayuda">Conversación privada de la junta.</p>
     <div class="rejilla rejilla--dos">
       <div>
         <p><button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setAbierta(!abierta)}>Nueva votación</button></p>
