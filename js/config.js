@@ -11,3 +11,6 @@ export const ENLACE_OFRENDAS = '';
 
 // Entrar con Google: ponlo en true cuando Google esté activado en Supabase (Authentication → Sign In / Providers).
 export const ENTRAR_CON_GOOGLE = true;
+
+// Clave pública VAPID para las notificaciones push (es pública a propósito; la privada vive solo en la Edge Function).
+export const VAPID_PUBLICA = 'BDMITdqpEgmZFtYOZRac2IR_xFHojBHtxHdoF-iB0UBFuEAnzH_T_hdN1aVKfMtBpZ7Xd2WRErNIndivprszoZc';

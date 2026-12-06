@@ -4,6 +4,7 @@ import { sb, mensajeError } from '../conexion.js';
 import { Retrato, Rangos, rangosVisibles, PersonaFila, subirFotoPerfil, quitarFotoPerfil } from './retrato.js';
 import { nombreDe } from './datos.js';
 import { telefonoWa } from './whatsapp.js';
+import { NotificacionesDispositivo } from './notificaciones.js';
 
 export function Perfil({ d, recargar }) {
   const [f, setF] = useState({ nombre: d.yo.nombre, telefono: d.yo.telefono || '', fecha_nacimiento: d.yo.fecha_nacimiento || '',
@@ -80,6 +81,7 @@ export function Perfil({ d, recargar }) {
         </form>
       </div>
     </div>
+    <${NotificacionesDispositivo} d=${d} recargar=${recargar} />
     <div class="bloque">
       <h2>Mis dones y habilidades</h2>
       <p class="ayuda">Marca lo que sabes hacer. Tu líder lo confirmará y así podrá asignarte en los turnos. «Cada uno según el don que ha recibido, minístrelo a los otros» (1 Pedro 4:10).</p>
