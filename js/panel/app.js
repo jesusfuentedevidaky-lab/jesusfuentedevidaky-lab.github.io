@@ -10,6 +10,7 @@ import { Calendario } from './calendario.js';
 import { Supervision } from './supervision.js';
 import { EditorWeb } from './editor-web.js';
 import { Mensajes } from './mensajes.js';
+import { Junta } from './junta.js';
 import { Administracion } from './admin.js';
 import { Retrato } from './retrato.js';
 import { usePedidosNuevos, AvisoPedidos } from './pedidos.js';
@@ -65,7 +66,7 @@ function comoMiembro(d) {
     integrantes: d.integrantes.filter((i) => i.persona_id !== yo),
     personaHab: d.personaHab.filter((x) => x.persona_id === yo),
     personas: d.personas.filter((x) => x.estado === 'aprobado' || x.id === yo)
-      .map((x) => x.id === yo ? x : { id: x.id, nombre: x.nombre, foto_url: x.foto_url, estado: 'aprobado' }),
+      .map((x) => x.id === yo ? x : { id: x.id, nombre: x.nombre, foto_url: x.foto_url, rangos: x.rangos, estado: 'aprobado' }),
   };
 }
 
@@ -119,6 +120,7 @@ function App({ sesion }) {
     { id: 'calendario', texto: 'Calendario' },
     ...misMinisterios.map((m) => ({ id: `m/${m.clave}`, texto: m.nombre })),
     { id: 'mensajes', texto: 'Mensajes' },
+    ...(p.junta ? [{ id: 'junta', texto: 'Junta' }] : []),
     ...(p.veTodo ? [{ id: 'supervision', texto: 'Supervisión' }, { id: 'editor', texto: 'Editor web' }] : []),
     ...(p.admin ? [{ id: 'admin', texto: 'Administración', contador: pendientes + pedidosNuevos }] : []),
   ];
@@ -151,6 +153,7 @@ function App({ sesion }) {
         : seccion === 'supervision' && p.veTodo ? html`<${Supervision} d=${d} p=${p} />`
         : seccion === 'editor' && p.veTodo ? html`<${EditorWeb} />`
         : seccion === 'mensajes' ? html`<${Mensajes} d=${d} p=${p} canalId=${leerRuta()[1] || null} />`
+        : seccion === 'junta' && p.junta ? html`<${Junta} d=${d} p=${p} />`
         : seccion === 'admin' && p.admin ? html`<${Administracion} key=${clave || 'admin'} d=${d} p=${p} recargar=${recargar} sub=${clave} />`
         : seccion === 'comunidad' ? html`<${Comunidad} d=${d} p=${p} />`
         : seccion === 'biblia' ? html`<${Biblia} d=${d} p=${p} ruta=${ruta.slice(1)} />`

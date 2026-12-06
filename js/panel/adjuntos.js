@@ -86,7 +86,14 @@ export async function subirAdjunto({ canalId, personaId, blob, tipo, ext }) {
   if (error) throw error;
   return ruta;
 }
-export const borrarAdjunto = (ruta) => ruta && sb.storage.from(BALDE).remove([ruta]);
+// Documentos (PDF, Word, Excel): sin comprimir, hasta 20 MB. Devuelve la ruta subida.
+export const MAX_DOC = 20 * 1024 * 1024;
+export async function subirDocumento(canalId, personaId, archivo) {
+  if (archivo.size > MAX_DOC) throw Object.assign(new Error('El documento es muy grande (máximo 20 MB).'), { amable: true });
+  const ext = (archivo.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'pdf';
+  return subirAdjunto({ canalId, personaId, blob: archivo, tipo: archivo.type || 'application/octet-stream', ext });
+}
+export const borrarAdjunto =(ruta) => ruta && sb.storage.from(BALDE).remove([ruta]);
 
 // ---------- Enlaces privados temporales (1 hora), con caché ----------
 const cache = new Map();
@@ -139,6 +146,14 @@ export function AudioChat({ m, mio }) {
     ${url && html`<audio ref=${audio} src=${url} preload="metadata"
       onPlay=${() => setSonando(true)} onPause=${() => setSonando(false)}
       onEnded=${() => { setSonando(false); setPos(0); }} onTimeUpdate=${(e) => setPos(e.target.currentTime)}></audio>`}
+  </div>`;
+}
+
+export function DocumentoChat({ m }) {
+  const { url, error } = useUrl(m.adjunto);
+  return html`<div class="doc-chat"><span class="doc-chat__nombre">📄 ${m.adjunto_nombre || 'Documento'}</span>
+    ${error ? html`<span class="adjunto-error">No se pudo cargar el documento.</span>`
+      : url ? html`<a class="boton boton--borde-oscuro mini" href=${url} download=${m.adjunto_nombre || 'documento'} target="_blank" rel="noopener">Descargar</a>` : null}
   </div>`;
 }
 

@@ -743,3 +743,29 @@
 .aviso-alcance input[type="radio"] { width: auto; margin: 0; }
 .aviso-alcance select { width: 100%; }
 .aviso-alcance small { grid-column: 2; color: var(--gris, #5b6b78); }
+
+/* Chat avanzado (junta) */
+.cita { display: block; text-align: left; font: inherit; font-size: .8rem; background: rgba(0,0,0,.07); border: 0; border-left: 3px solid var(--agua); border-radius: 6px; padding: .25rem .5rem; color: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.burbuja--mia .cita { background: rgba(255,255,255,.15); border-left-color: var(--luz); }
+.chat__respondiendo { display: flex; justify-content: space-between; gap: .5rem; align-items: center; font-size: .85rem; padding: .4rem .9rem; background: var(--arena); border-top: 1px solid var(--linea); border-left: 3px solid var(--fuente); }
+.chat__fijados { font-size: .85rem; padding: .4rem 1.1rem; background: var(--arena); border-bottom: 1px solid var(--linea); max-height: 7rem; overflow-y: auto; }
+.chat__fijados ul { list-style: none; margin: .2rem 0 0; padding: 0; }
+.chat__fijados .enlace { text-align: left; }
+.burbuja--fijada { outline: 2px solid var(--luz); }
+.doc-chat { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; background: rgba(0,0,0,.06); border-radius: 10px; padding: .5rem .7rem; }
+.doc-chat__nombre { font-weight: 600; overflow-wrap: anywhere; }
+.visto-por { font-size: .72rem; justify-self: end; }
+.visto-por ul { list-style: none; margin: .2rem 0 0; padding: .3rem .5rem; background: var(--papel); color: var(--tinta); border: 1px solid var(--linea); border-radius: 8px; }
+.votacion { display: grid; gap: .4rem; min-width: min(18rem, 70vw); }
+.votacion__estado { font-size: .75rem; opacity: .8; }
+.votacion__boton { position: relative; display: flex; justify-content: space-between; gap: .5rem; width: 100%; padding: .4rem .6rem; border: 1.5px solid var(--linea); border-radius: 8px; background: var(--papel); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.votacion__boton:disabled { cursor: default; }
+.votacion__boton--mio { border-color: var(--fuente); font-weight: 700; }
+.votacion__barra { position: absolute; inset: 0 auto 0 0; background: var(--agua); opacity: .25; }
+.votacion__texto, .votacion__cuenta { position: relative; }
+.votacion__quienes { display: block; font-size: .72rem; opacity: .8; }
+
+/* Rangos: pastor y anciano */
+.chip--pastor { background: #5b2a86; color: #fff; }
+.chip--anciano { background: #7a1f2b; color: #fff; }
+.chip.mini { font-size: .7rem; padding: .05rem .4rem; margin-left: .3rem; }

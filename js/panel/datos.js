@@ -12,11 +12,13 @@ export async function cargarBase(miId) {
     sb.from('personas').select('id,nombre,correo,telefono,estado,creado_en,fecha_nacimiento,acerca,foto_url,direccion').order('nombre'),
     sb.from('habilidades').select('id,nombre,ministerio_id').order('nombre'),
     sb.from('persona_habilidades').select('persona_id,habilidad_id,confirmada'),
-    sb.from('directorio').select('id,nombre,foto_url'),
+    sb.from('directorio').select('id,nombre,foto_url,rangos'),
+    sb.from('canales').select('id,nombre').eq('tipo','junta').maybeSingle(),
     sb.from('area_permisos').select('area_id,permiso'),
   ]);
   if (r[0].error) throw r[0].error;
-  const [yo, cargos, ministerios, areas, integrantes, completas, habilidades, personaHab, directorio, areaPermisos] = r.map((x) => x.data || []);
+  const [yo, cargos, ministerios, areas, integrantes, completas, habilidades, personaHab, directorio, areaPermisos] = r.slice(0, 9).concat(r.slice(10)).map((x) => x.data || []);
+  const junta = r[9].data || null;
   // Une el directorio (nombres de todos) con los datos completos que la persona puede ver.
   const porId = new Map(directorio.map((x) => [x.id, { ...x, estado: 'aprobado' }]));
   completas.forEach((x) => porId.set(x.id, { ...porId.get(x.id), ...x }));
@@ -32,6 +34,7 @@ export async function cargarBase(miId) {
     habilidades,
     personaHab,
     areaPermisos,
+    junta,
   };
 }
 
@@ -54,6 +57,7 @@ export function calcularPermisos(d) {
   const clave = (c) => d.ministerios.find((m) => m.clave === c)?.id;
   const perteneceClave = (c) => pertenece(clave(c));
   return {
+    junta: !!d.junta,
     admin, pastor, pastora, veTodo: admin || pastor, misInt,
     lideraMinisterio, lideraArea, gestiona, pertenece, clave, perteneceClave, puede, areaTiene, areaPermite,
     esLider: admin || misInt.some((i) => i.rol === 'lider' && (!i.area_id || areaTiene(i.area_id, 'equipo'))),
@@ -71,6 +75,7 @@ export function calcularPermisos(d) {
 // Nombre del cargo de quien dirige un área (lo pone el líder del ministerio en Ajustes); vacío = «Líder».
 export const cargoDeArea = (d, areaId) => d.areas.find((a) => a.id === areaId)?.cargo || 'Líder';
 export const nombreDe = (d, id) => d.personas.find((p) => p.id === id)?.nombre || 'Persona';
+export const rangosDe = (d, id) => d.personas.find((x) => x.id === id)?.rangos || [];
 export const primerNombre = (d, id) => nombreDe(d, id).split(' ')[0];
 
 // Personas aprobadas, con sus habilidades confirmadas como texto.

@@ -2,10 +2,10 @@
 // datos de cada ministerio y catálogo de habilidades.
 import { Papelera } from './seguridad.js';
 import { BandejaPedidos, usePedidosNuevos } from './pedidos.js';
-import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, datosDe, Cargando, ErrorCarga } from './ui.js';
+import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, datosDe, Cargando, ErrorCarga, toast, avisar } from './ui.js';
 import { telefonoWa } from './whatsapp.js';
-import { sb } from '../conexion.js';
-import { nombreDe } from './datos.js';
+import { sb, mensajeError } from '../conexion.js';
+import { nombreDe, rangosDe } from './datos.js';
 import { Retrato, NombrePersona, PersonaFila } from './retrato.js';
 
 export function Administracion({ d, p, recargar, sub }) {
@@ -19,6 +19,7 @@ export function Administracion({ d, p, recargar, sub }) {
       { id: 'pedidos', texto: 'Pedidos de los ministerios', contador: pedidos },
       { id: 'personas', texto: 'Personas y cargos' },
       { id: 'lideres', texto: 'Líderes de ministerio' },
+      ...(d.junta ? [{ id: 'junta', texto: 'Junta' }] : []),
       { id: 'ministerios', texto: 'Ministerios' },
       { id: 'habilidades', texto: 'Habilidades' },
       { id: 'whatsapp', texto: 'Avisos por WhatsApp' },
@@ -32,6 +33,7 @@ export function Administracion({ d, p, recargar, sub }) {
     ${vista === 'lideres' && html`<div class="bloque"><h2>Líderes de ministerio</h2>
       <p class="ayuda">El líder de cada ministerio crea sus áreas, nombra líderes de área y agrega servidores.</p>
       <ul class="filas">${d.ministerios.map((m) => html`<${LideresMinisterio} key=${m.id} d=${d} m=${m} recargar=${recargar} />`)}</ul></div>`}
+    ${vista === 'junta' && d.junta && html`<${MiembrosJunta} d=${d} />`}
     ${vista === 'ministerios' && html`<${Ministerios} d=${d} recargar=${recargar} />`}
     ${vista === 'habilidades' && html`<${Habilidades} d=${d} recargar=${recargar} />`}
   </section>`;
@@ -77,6 +79,7 @@ function Personas({ d, recargar }) {
   const cambiarCargo = (id, cargo, dar) => ejecutar(() => dar
     ? sb.from('cargos_generales').insert({ persona_id: id, cargo, asignado_por: d.yo.id })
     : sb.from('cargos_generales').delete().match({ persona_id: id, cargo }), dar ? 'Cargo asignado.' : 'Cargo quitado.', recargar);
+  const esLider = (id) => d.integrantes.some((i) => i.persona_id === id && i.rol === 'lider');
   const q = buscar.trim().toLowerCase();
   const lista = d.personas.filter((x) => x.estado === 'aprobado' && (!q || x.nombre.toLowerCase().includes(q) || (x.correo || '').toLowerCase().includes(q)));
   const dondeSirve = (id) => d.integrantes.filter((i) => i.persona_id === id).map((i) => {
@@ -106,9 +109,43 @@ function Personas({ d, recargar }) {
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'pastora')} onChange=${(e) => cambiarCargo(x.id, 'pastora', e.target.checked)} /> Pastora</label>
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'admin')} disabled=${x.id === d.yo.id}
           onChange=${async (e) => { const marcar = e.target.checked; e.target.checked = !marcar; if (!marcar || await confirmar(`¿Dar a ${x.nombre} control total del sistema?`, { si: 'Sí, hacerlo administrador' })) cambiarCargo(x.id, 'admin', marcar); }} /> Administrador</label>
+        ${esLider(x.id) && html`<label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'anciano')} onChange=${(e) => cambiarCargo(x.id, 'anciano', e.target.checked)} /> Anciano</label>
+          <small class="ayuda">Rango para líderes de alto rango; se ve en su perfil</small>`}
         ${x.id !== d.yo.id && !tiene(x.id, 'admin') && html`<button class="enlace enlace--peligro" type="button" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar cuenta</button>`}
       </span></li>`)}</ul>
   </div>`;
+}
+
+function MiembrosJunta({ d }) {
+  const { datos, error, cargando, recargar } = useConsulta(async () =>
+    datosDe(await sb.from('canal_miembros').select('persona_id').eq('canal_id', d.junta.id)), [d.junta.id]);
+  const [marcados, setMarcados] = useState(null);
+  const esPastor = (id) => rangosDe(d, id).some((r) => r === 'pastor' || r === 'pastora');
+  if (cargando) return html`<${Cargando} />`;
+  if (error) return html`<${ErrorCarga} error=${error} reintentar=${recargar} />`;
+  const actuales = new Set(datos.map((x) => x.persona_id));
+  const sel = marcados || actuales;
+  const lideres = new Set(d.integrantes.filter((i) => i.rol === 'lider').map((i) => i.persona_id));
+  const candidatos = d.personas.filter((x) => x.estado === 'aprobado' && !esPastor(x.id) && (lideres.has(x.id) || actuales.has(x.id)));
+  const ministerios = (id) => [...new Set(d.integrantes.filter((i) => i.persona_id === id).map((i) => d.ministerios.find((m) => m.id === i.ministerio_id)?.nombre).filter(Boolean))].join(' · ');
+  const alternar = (id) => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setMarcados(n); };
+  const guardar = async () => {
+    const altas = [...sel].filter((id) => !actuales.has(id)), bajas = [...actuales].filter((id) => !sel.has(id));
+    try {
+      if (altas.length) datosDe(await sb.from('canal_miembros').insert(altas.map((persona_id) => ({ canal_id: d.junta.id, persona_id }))));
+      if (bajas.length) datosDe(await sb.from('canal_miembros').delete().eq('canal_id', d.junta.id).in('persona_id', bajas));
+      toast('Miembros de la junta guardados.'); setMarcados(null); await recargar();
+    } catch (e) { avisar(mensajeError(e)); }
+  };
+  return html`<div class="bloque"><h2>Junta</h2>
+    <p class="ayuda">Marca a los líderes que entran a la conversación de la junta.</p>
+    <h3 class="subtitulo-modal">Siempre incluidos</h3>
+    <ul class="filas">${d.personas.filter((x) => esPastor(x.id)).map((x) => html`<li class="fila" key=${x.id}><${PersonaFila} d=${d} id=${x.id} /></li>`)}</ul>
+    <h3 class="subtitulo-modal">Líderes</h3>
+    <ul class="filas">${candidatos.map((x) => html`<li class="fila" key=${x.id}>
+      <label class="interruptor"><input type="checkbox" checked=${sel.has(x.id)} onChange=${() => alternar(x.id)} /></label>
+      <span class="fila__datos"><${PersonaFila} d=${d} id=${x.id} /><span class="fila__detalle">${ministerios(x.id) || 'Sin ministerio'}</span></span></li>`)}</ul>
+    <p><button class="boton boton--principal" type="button" disabled=${!marcados} onClick=${guardar}>Guardar</button></p></div>`;
 }
 
 function LideresMinisterio({ d, m, recargar }) {

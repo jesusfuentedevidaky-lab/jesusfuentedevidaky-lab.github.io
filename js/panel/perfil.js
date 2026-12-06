@@ -1,7 +1,7 @@
 // Mi perfil (nombre, teléfono, cumpleaños, habilidades) y la vista de habilidades del equipo para líderes.
 import { html, useState, useRef, ejecutar, Campo , avisar, toast, confirmar } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
-import { Retrato, PersonaFila, subirFotoPerfil, quitarFotoPerfil } from './retrato.js';
+import { Retrato, Rangos, rangosVisibles, PersonaFila, subirFotoPerfil, quitarFotoPerfil } from './retrato.js';
 import { nombreDe } from './datos.js';
 import { telefonoWa } from './whatsapp.js';
 
@@ -50,6 +50,7 @@ export function Perfil({ d, recargar }) {
 
   return html`<section class="vista contenedor">
     <h1>Mi perfil</h1>
+    ${rangosVisibles(d, d.yo.id).length > 0 && html`<p class="perfil-persona__chips"><${Rangos} d=${d} id=${d.yo.id} /></p>`}
     <nav class="perfil__accesos" aria-label="Para todos los miembros">
       <a class="bloque perfil__acceso" href="#comunidad"><b>Comunidad</b><span>Publica testimonios, fotos y enlaces, y anima a los hermanos.</span></a>
       <a class="bloque perfil__acceso" href="#biblia"><b>Biblia de estudio</b><span>Reina-Valera 1960 con subrayados, notas y plan de lectura.</span></a>

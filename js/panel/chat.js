@@ -1,10 +1,92 @@
 // Chat interno: un canal por ministerio, uno por área y grupos que crean los líderes.
 // Los mensajes llegan en tiempo real. Los pastores pueden leer todas las conversaciones.
 import { html, useState, useEffect, useRef, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt, confirmar } from './ui.js';
-import { sb } from '../conexion.js';
+import { sb, mensajeError } from '../conexion.js';
 import { PersonaFila } from './retrato.js';
-import { comprimirImagen, useGrabadora, puedeGrabar, subirAdjunto, borrarAdjunto, FotoChat, AudioChat, VisorFoto, mmss } from './adjuntos.js';
-import { toast } from './ui.js';
+import { comprimirImagen, useGrabadora, puedeGrabar, subirAdjunto, subirDocumento, borrarAdjunto, FotoChat, AudioChat, DocumentoChat, VisorFoto, mmss } from './adjuntos.js';
+import { toast, avisar } from './ui.js';
+import { nombreDe } from './datos.js';
+
+// Llama una función de la base y avisa el error. Devuelve true si salió bien.
+async function rpc(nombre, args) {
+  const { error } = await sb.rpc(nombre, args);
+  if (error) { avisar(mensajeError(error)); return false; }
+  return true;
+}
+const irA = (id) => document.getElementById(`msg-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+const resumen = (x) => (x.texto ? x.texto.slice(0, 120) : x.adjunto_tipo === 'imagen' ? 'Foto' : x.adjunto_tipo === 'audio' ? 'Nota de voz' : x.adjunto_tipo === 'documento' ? 'Documento' : '');
+
+// Votaciones de los mensajes: filas de votaciones + votos, recargadas al llegar cambios en tiempo real.
+function useVotaciones(ids, activo) {
+  const [datos, setDatos] = useState({ vt: {}, votos: [] });
+  const clave = ids.join(',');
+  const cargar = useRef();
+  cargar.current = async () => {
+    if (!ids.length) return;
+    const [a, b] = await Promise.all([sb.from('votaciones').select('*').in('id', ids), sb.from('votos').select('*').in('votacion_id', ids)]);
+    if (a.error || b.error) return;
+    setDatos({ vt: Object.fromEntries(a.data.map((v) => [v.id, v])), votos: b.data });
+  };
+  useEffect(() => { if (activo) cargar.current(); }, [clave, activo]);
+  useEffect(() => {
+    if (!activo) return;
+    const sub = sb.channel(`votaciones-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'votos' }, () => cargar.current())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'votaciones' }, () => cargar.current())
+      .subscribe();
+    return () => sb.removeChannel(sub);
+  }, [activo]);
+  return datos;
+}
+
+export function TarjetaVotacion({ d, p, v, votos }) {
+  if (!v) return html`<span class="burbuja__texto">Cargando votación…</span>`;
+  const yo = d.yo.id;
+  const cerrada = v.cerrada || (v.cierra_en && new Date(v.cierra_en) <= new Date());
+  const mio = votos.find((x) => x.persona_id === yo)?.opcion;
+  const total = votos.length;
+  const votar = async (i) => { if (!cerrada) await rpc('votar', { v: v.id, opcion: i }); };
+  const cerrar = async () => { if (await confirmar('¿Cerrar esta votación? Ya no se podrá votar.')) await rpc('cerrar_votacion', { v: v.id }); };
+  return html`<div class="votacion">
+    <strong class="votacion__pregunta">${v.pregunta}</strong>
+    <span class="votacion__estado">${cerrada ? 'Cerrada' : 'Abierta'}${!cerrada && v.cierra_en ? ` · Cierra el ${fmt.fechaHora.format(new Date(v.cierra_en))}` : ''}</span>
+    ${v.opciones.map((o, i) => {
+      const de = votos.filter((x) => x.opcion === i);
+      const pct = total ? Math.round((de.length / total) * 100) : 0;
+      return html`<div class="votacion__opcion" key=${i}>
+        <button type="button" class=${`votacion__boton ${mio === i ? 'votacion__boton--mio' : ''}`} disabled=${cerrada} aria-pressed=${mio === i} onClick=${() => votar(i)}>
+          <span class="votacion__barra" style=${`width:${pct}%`}></span>
+          <span class="votacion__texto">${o}</span><span class="votacion__cuenta">${de.length} · ${pct}%</span></button>
+        ${de.length > 0 && html`<small class="votacion__quienes">${de.map((x) => nombreDe(d, x.persona_id)).join(', ')}</small>`}
+      </div>`;
+    })}
+    ${!cerrada && (v.creado_por === yo || p.pastor || p.admin) && html`<button type="button" class="enlace" onClick=${cerrar}>Cerrar votación</button>`}
+  </div>`;
+}
+
+export function NuevaVotacion({ alCrear }) {
+  const [pregunta, setPregunta] = useState('');
+  const [opciones, setOpciones] = useState('Sí\nNo\nMe abstengo');
+  const [cierra, setCierra] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const crear = async (e) => {
+    e.preventDefault();
+    const ops = opciones.split('\n').map((o) => o.trim()).filter(Boolean);
+    if (ops.length < 2 || ops.length > 8) { avisar('Escribe entre 2 y 8 opciones, una por línea.'); return; }
+    setOcupado(true);
+    const { error } = await sb.rpc('crear_votacion', { pregunta: pregunta.trim(), opciones: ops, cierra_en: cierra ? new Date(cierra).toISOString() : null });
+    setOcupado(false);
+    if (error) { avisar(mensajeError(error)); return; }
+    toast('Votación creada.');
+    alCrear?.();
+  };
+  return html`<form class="formulario formulario--plano" onSubmit=${crear}>
+    <${Campo} id="nv-pregunta" etiqueta="Pregunta"><input id="nv-pregunta" required maxlength="300" value=${pregunta} onInput=${(e) => setPregunta(e.target.value)} /><//>
+    <${Campo} id="nv-opciones" etiqueta="Opciones (una por línea)"><textarea id="nv-opciones" rows="4" value=${opciones} onInput=${(e) => setOpciones(e.target.value)}></textarea><//>
+    <${Campo} id="nv-cierra" etiqueta="Cierra el (opcional)"><input id="nv-cierra" type="datetime-local" value=${cierra} onInput=${(e) => setCierra(e.target.value)} /><//>
+    <div class="acciones-form"><button class="boton boton--principal" type="submit" disabled=${ocupado || !pregunta.trim()}>Crear votación</button></div>
+  </form>`;
+}
 
 export function Chat({ d, p, m }) {
   const c = useConsulta(async () => {
@@ -35,7 +117,7 @@ export function Chat({ d, p, m }) {
   </div>`;
 }
 
-export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], editarGrupo, desde = null }) {
+export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], editarGrupo, desde = null, avanzado = false }) {
   const directo = canal.tipo === 'directo';
   const [mensajes, setMensajes] = useState(null);
   const [error, setError] = useState(null);
@@ -67,14 +149,44 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
     if (desde) q = q.gt('creado_en', desde);
     q.order('creado_en', { ascending: false }).limit(150)
       .then((r) => { if (!vivo) return; if (r.error) setError(r.error.message); else setMensajes(r.data.reverse()); });
-    const sub = sb.channel(`mensajes-${canal.id}`)
+    let canalRt = sb.channel(`mensajes-${canal.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes', filter: `canal_id=eq.${canal.id}` },
         (e) => setMensajes((lista) => lista && !(desde && new Date(e.new.creado_en) <= new Date(desde)) && !lista.some((x) => x.id === e.new.id) ? [...lista, e.new] : lista))
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'mensajes' },
-        (e) => setMensajes((lista) => lista && lista.filter((x) => x.id !== e.old.id)))
-      .subscribe();
+        (e) => setMensajes((lista) => lista && lista.filter((x) => x.id !== e.old.id)));
+    if (avanzado) canalRt = canalRt.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mensajes', filter: `canal_id=eq.${canal.id}` },
+      (e) => setMensajes((lista) => lista && lista.map((x) => x.id === e.new.id ? { ...x, ...e.new } : x)));
+    const sub = canalRt.subscribe();
     return () => { vivo = false; sb.removeChannel(sub); };
   }, [canal.id, desde]);
+
+  // ----- Modo avanzado: visto por, votaciones, responder, documentos -----
+  const [lecturas, setLecturas] = useState([]);
+  const [verVisto, setVerVisto] = useState(null);
+  const [respuesta, setRespuesta] = useState(null);
+  const elegirDoc = useRef();
+  const ultimoLeido = useRef({ t: 0, timer: null });
+  const { vt, votos } = useVotaciones((mensajes || []).filter((x) => x.votacion_id).map((x) => x.votacion_id), avanzado);
+  useEffect(() => {
+    if (!avanzado) return;
+    let vivo = true;
+    sb.from('canal_lecturas').select('*').eq('canal_id', canal.id).then((r) => { if (vivo && !r.error) setLecturas(r.data); });
+    const sub = sb.channel(`lecturas-${canal.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'canal_lecturas', filter: `canal_id=eq.${canal.id}` },
+        (e) => e.new?.persona_id && setLecturas((l) => [...l.filter((x) => x.persona_id !== e.new.persona_id), e.new]))
+      .subscribe();
+    return () => { vivo = false; sb.removeChannel(sub); };
+  }, [canal.id, avanzado]);
+  // Marca como leído al abrir y cuando llegan mensajes (máximo una vez cada 5 s).
+  useEffect(() => {
+    if (!avanzado || !mensajes || document.visibilityState === 'hidden') return;
+    const u = ultimoLeido.current;
+    const espera = Math.max(0, 5000 - (Date.now() - u.t));
+    if (u.timer) return;
+    u.timer = setTimeout(() => { u.timer = null; u.t = Date.now(); sb.rpc('marcar_leido', { c: canal.id }); }, espera);
+  }, [mensajes?.length, avanzado, canal.id]);
+  useEffect(() => () => clearTimeout(ultimoLeido.current.timer), []);
+  const fijar = (x) => rpc('fijar_mensaje', { m: x.id, fijar: !x.fijado_en });
   useEffect(() => { fondo.current?.scrollIntoView({ block: 'end' }); }, [mensajes?.length]);
 
   const [foto, setFoto] = useState(null);       // foto elegida, esperando «Enviar»
@@ -83,20 +195,24 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
   const sumar = (r) => setMensajes((lista) => lista.some((x) => x.id === r.id) ? lista : [...lista, r]);
 
   // Sube el archivo (si hay) y guarda el mensaje. Si falla el mensaje, borra el archivo subido.
-  const mandar = async ({ t = '', adjunto = null }) => {
+  const mandar = async ({ t = '', adjunto = null, doc = null }) => {
     setEnviando(true);
     try {
       let extra = {};
-      if (adjunto) {
+      if (avanzado && respuesta) extra.responde_a = respuesta.id;
+      if (doc) {
+        extra = { ...extra, adjunto: await subirDocumento(canal.id, d.yo.id, doc), adjunto_tipo: 'documento', adjunto_nombre: doc.name.slice(0, 200) };
+      } else if (adjunto) {
         const ruta = await subirAdjunto({ canalId: canal.id, personaId: d.yo.id, ...adjunto });
-        extra = { adjunto: ruta, adjunto_tipo: adjunto.tipo.startsWith('image/') ? 'imagen' : 'audio',
+        extra = { ...extra, adjunto: ruta, adjunto_tipo: adjunto.tipo.startsWith('image/') ? 'imagen' : 'audio',
           duracion: adjunto.duracion ?? null, ancho: adjunto.ancho ?? null, alto: adjunto.alto ?? null };
       }
       const r = await ejecutar(() => sb.from('mensajes').insert({ canal_id: canal.id, persona_id: d.yo.id, texto: t, ...extra }).select().single());
-      if (r) { sumar(r); return true; }
+      if (r) { sumar(r); if (respuesta) setRespuesta(null); return true; }
       if (extra.adjunto) borrarAdjunto(extra.adjunto);
       return false;
     } catch (err) {
+      if (err.amable) { avisar(err.message); return false; }
       toast(err.message?.includes('exceeded') ? 'El archivo es muy grande (máximo 12 MB).' : 'No se pudo enviar el archivo. Revisa tu conexión e inténtalo otra vez.', false);
       return false;
     } finally { setEnviando(false); }
@@ -110,6 +226,11 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
     if (t && await mandar({ t })) setTexto('');
   };
 
+  const prepararDoc = async (archivo) => {
+    if (!archivo) return;
+    if (archivo.size > 20 * 1024 * 1024) { avisar('El documento es muy grande (máximo 20 MB).'); return; }
+    if (await mandar({ t: texto.trim(), doc: archivo })) setTexto('');
+  };
   const prepararFoto = async (archivo) => {
     if (!archivo) return;
     try { const f = await comprimirImagen(archivo); setFoto({ ...f, vista: URL.createObjectURL(f.blob) }); }
@@ -124,7 +245,12 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
       ${canal.tipo === 'grupo' && html`<span class="fila__detalle">${miembros.length} ${miembros.length === 1 ? 'integrante' : 'integrantes'}</span>
         ${m && p.puede(m.id, 'chat') && html`<button class="enlace" onClick=${editarGrupo}>Editar grupo</button>`}`}
     </header>
-    <p class="chat__aviso">${directo ? 'Conversación privada: solo ustedes dos pueden leerla.' : 'Los pastores pueden leer esta conversación.'} «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
+    <p class="chat__aviso">${directo ? 'Conversación privada: solo ustedes dos pueden leerla.' : canal.tipo === 'junta' ? 'Conversación privada de la junta: solo la leen sus miembros, los pastores y la administración.' : 'Los pastores pueden leer esta conversación.'} «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
+    ${avanzado && (mensajes || []).some((x) => x.fijado_en) && html`<div class="chat__fijados">
+      <strong>📌 Fijados (${mensajes.filter((x) => x.fijado_en).length})</strong>
+      <ul>${mensajes.filter((x) => x.fijado_en).map((x) => html`<li key=${x.id}><button type="button" class="enlace" onClick=${() => irA(x.id)}>
+        <b>${nombreDe(d, x.persona_id)}:</b> ${resumen(x).slice(0, 80)}</button></li>`)}</ul>
+    </div>`}
     <div class="chat__mensajes" role="log" aria-live="polite">
       ${error && html`<p class="mensaje mensaje--error">${error}</p>`}
       ${!mensajes && !error && html`<${Cargando} />`}
@@ -134,14 +260,24 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
         const separador = dia !== diaAnterior ? html`<p class="chat__dia">${dia}</p>` : null;
         diaAnterior = dia;
         const mio = x.persona_id === d.yo.id;
-        return html`${separador}<div class=${`burbuja ${mio ? 'burbuja--mia' : ''}`} key=${x.id}>
+        const orig = avanzado && x.responde_a ? mensajes.find((y) => y.id === x.responde_a) : null;
+        const lectores = avanzado && mio ? lecturas.filter((l) => l.persona_id !== d.yo.id && new Date(l.leido_hasta) >= new Date(x.creado_en)) : [];
+        return html`${separador}<div class=${`burbuja ${mio ? 'burbuja--mia' : ''} ${avanzado && x.fijado_en ? 'burbuja--fijada' : ''}`} key=${x.id} id=${avanzado ? `msg-${x.id}` : null}>
           ${!mio && !directo && html`<span class="burbuja__autor"><${PersonaFila} d=${d} id=${x.persona_id} /></span>`}
+          ${avanzado && x.responde_a && html`<button type="button" class="cita" onClick=${() => irA(x.responde_a)}>
+            ${orig ? html`<b>${nombreDe(d, orig.persona_id)}</b> ${resumen(orig)}` : 'Mensaje anterior'}</button>`}
           ${x.adjunto_tipo === 'imagen' && html`<${FotoChat} m=${x} abrir=${setVisor} />`}
           ${x.adjunto_tipo === 'audio' && html`<${AudioChat} m=${x} mio=${mio} />`}
-          ${x.texto && html`<span class="burbuja__texto">${x.texto}</span>`}
+          ${x.adjunto_tipo === 'documento' && html`<${DocumentoChat} m=${x} />`}
+          ${avanzado && x.votacion_id ? html`<${TarjetaVotacion} d=${d} p=${p} v=${vt[x.votacion_id]} votos=${votos.filter((o) => o.votacion_id === x.votacion_id)} />`
+            : x.texto && html`<span class="burbuja__texto">${x.texto}</span>`}
           <span class="burbuja__hora">${fmt.hora.format(new Date(x.creado_en))}
+            ${avanzado && html` <button class="enlace" type="button" onClick=${() => setRespuesta(x)}>Responder</button>
+              <button class="enlace" type="button" onClick=${() => fijar(x)}>${x.fijado_en ? 'Desfijar' : 'Fijar'}</button>`}
             ${puedeBorrar(x) && html` <button class="enlace" aria-label="Borrar mensaje"
               onClick=${() => borrarMensaje(x)}>Borrar</button>`}</span>
+          ${lectores.length > 0 && html`<span class="visto-por"><button type="button" class="enlace" onClick=${() => setVerVisto(verVisto === x.id ? null : x.id)}>Visto por ${lectores.length}</button>
+            ${verVisto === x.id && html`<ul>${lectores.map((l) => html`<li key=${l.persona_id}><${PersonaFila} d=${d} id=${l.persona_id} /></li>`)}</ul>`}</span>`}
         </div>`;
       })}
       <div ref=${fondo}></div>
@@ -158,8 +294,14 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
         <span class="grabando__texto">Grabando nota de voz…</span>
         <button class="chat__enviar" type="button" onClick=${grabadora.enviar} aria-label="Enviar nota de voz"></button>
       </div>`
-    : html`<form class="chat__escribir" onSubmit=${enviar}
+    : html`${avanzado && respuesta && html`<div class="chat__respondiendo"><span>Respondiendo a <b>${nombreDe(d, respuesta.persona_id)}</b>: ${resumen(respuesta).slice(0, 80)}</span>
+        <button type="button" class="enlace" aria-label="Cancelar respuesta" onClick=${() => setRespuesta(null)}>✕</button></div>`}
+      <form class="chat__escribir" onSubmit=${enviar}
         onDragOver=${(e) => e.preventDefault()} onDrop=${(e) => { e.preventDefault(); prepararFoto(e.dataTransfer.files[0]); }}>
+      ${avanzado && html`<input ref=${elegirDoc} type="file" hidden
+        accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        onChange=${(e) => { prepararDoc(e.target.files[0]); e.target.value = ''; }} />
+        <button class="chat__icono-boton" type="button" onClick=${() => elegirDoc.current.click()} aria-label="Enviar un documento" title="Enviar un documento" disabled=${enviando}>📎</button>`}
       <input ref=${elegirFoto} type="file" accept="image/*" hidden onChange=${(e) => { prepararFoto(e.target.files[0]); e.target.value = ''; }} />
       <button class="chat__icono-boton chat__icono-boton--foto" type="button" onClick=${() => elegirFoto.current.click()}
         aria-label="Enviar una foto" title="Enviar una foto" disabled=${enviando}></button>

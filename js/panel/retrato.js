@@ -4,10 +4,17 @@ import { html, useState, useEffect, useRef, Modal, toast } from './ui.js';
 import { sb } from '../conexion.js';
 import { useUrl } from './adjuntos.js';
 import { telefonoWa } from './whatsapp.js';
+import { rangosDe } from './datos.js';
 
 const BALDE = 'perfiles';
 const LADO = 480;              // la foto se recorta cuadrada y se guarda a 480 × 480 px
-const CARGOS = { admin: 'Administración', pastor: 'Pastor', pastora: 'Pastora' };
+const CARGOS = { admin: 'Administración', pastor: 'Pastor', pastora: 'Pastora', anciano: 'Anciano' };
+const CLASE = { admin: 'chip--lider', pastor: 'chip--pastor', pastora: 'chip--pastor', anciano: 'chip--anciano' };
+const ORDEN = ['pastor', 'pastora', 'anciano', 'admin'];
+// Rangos de una persona (visibles para todos) más sus cargos si el que mira puede verlos; sin repetir.
+export const rangosVisibles = (d, id) => ORDEN.filter((c) => rangosDe(d, id).includes(c) || d.cargos.some((x) => x.persona_id === id && x.cargo === c));
+export const Rangos = ({ d, id, mini }) => rangosVisibles(d, id).filter((c) => c !== 'admin' || !mini)
+  .map((c) => html`<span class=${`chip ${CLASE[c]}${mini ? ' mini' : ''}`} key=${c}>${mini && c === 'pastor' ? 'Pastor/a' : mini && c === 'pastora' ? 'Pastor/a' : CARGOS[c]}</span> `);
 
 const persona = (d, id) => d.personas.find((x) => x.id === id) || { id, nombre: 'Persona' };
 const iniciales = (n = '') => n.trim().split(/\s+/).slice(0, 2).map((x) => x[0] || '').join('').toUpperCase() || '?';
@@ -79,7 +86,7 @@ export function NombrePersona({ d, id, texto }) {
 // tocar el nombre abre el perfil (con «Enviar mensaje»). `lider` ya no se usa; se acepta por compatibilidad.
 export function PersonaFila({ d, id, tam = 'p' }) {
   return html`<span class="persona-fila"><${Retrato} d=${d} id=${id} tam=${tam} ampliar />
-    <${NombrePersona} d=${d} id=${id} /></span>`;
+    <${NombrePersona} d=${d} id=${id} /> <${Rangos} d=${d} id=${id} mini /></span>`;
 }
 
 // Abre (o crea) la conversación privada con esa persona y va a «Mensajes».
@@ -100,7 +107,7 @@ const cumple = (f) => { const [a, m, dia] = f.split('-').map(Number); return new
 
 export function PerfilPersona({ d, id, cerrar }) {
   const per = persona(d, id);
-  const cargos = d.cargos.filter((c) => c.persona_id === id).map((c) => CARGOS[c.cargo]).filter(Boolean);
+  const cargos = rangosVisibles(d, id);
   const servicio = d.integrantes.filter((i) => i.persona_id === id)
     .map((i) => ({ i, m: d.ministerios.find((m) => m.id === i.ministerio_id) })).filter((x) => x.m);
   const dones = d.personaHab.filter((x) => x.persona_id === id)
@@ -114,7 +121,7 @@ export function PerfilPersona({ d, id, cerrar }) {
         <${Retrato} d=${d} id=${id} tam="g" ampliar />
         <div>
           <h3 class="perfil-persona__nombre">${per.nombre}</h3>
-          ${cargos.length > 0 && html`<p class="perfil-persona__chips">${cargos.map((c) => html`<span class="chip chip--lider">${c}</span> `)}</p>`}
+          ${cargos.length > 0 && html`<p class="perfil-persona__chips"><${Rangos} d=${d} id=${id} /></p>`}
           ${per.creado_en && html`<p class="fila__detalle">En la iglesia desde ${new Date(per.creado_en).toLocaleDateString('es', { month: 'long', year: 'numeric' })}</p>`}
         </div>
       </div>
