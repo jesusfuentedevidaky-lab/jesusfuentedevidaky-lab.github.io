@@ -10,6 +10,7 @@ import { Chat } from './chat.js';
 import { Avisos } from './avisos.js';
 import { Solicitudes } from './solicitudes.js';
 import { Recursos } from './recursos.js';
+import { VersiculosPredica } from './predicacion.js';
 import { Seguimiento } from './seguimiento.js';
 import { Asistencia } from './asistencia.js';
 import { HabilidadesEquipo } from './perfil.js';
@@ -76,6 +77,7 @@ export const HERRAMIENTAS = {
     lema: 'Todo lo que hagáis, hacedlo de corazón, como para el Señor. — Colosenses 3:23',
     pestanas: [
       programacion('Turnos de servicio', { tipos: ['culto', 'evento', 'reunion', 'ensayo'], nuevo: 'Nuevo turno' }),
+      { id: 'versiculos', texto: 'Versículos de la prédica', ver: (p) => p.veProyeccion, vista: (x) => html`<${VersiculosPredica} ...${x} />` },
       canciones('Letras para proyectar'),
       inventario('Equipos'),
       recursos('Guías y guiones', { tipos: ['guion', 'documento', 'otro'], nuevo: 'Nueva guía', vacio: 'Guarda aquí manuales de la consola, guiones del culto y procedimientos de transmisión.' }),

@@ -8,13 +8,30 @@ const posicion = document.getElementById('posicion');
 const saltar = document.getElementById('saltar');
 const estado = (texto) => { pantalla.innerHTML = ''; const p = document.createElement('p'); p.className = 'pantalla__estado'; p.innerHTML = texto; pantalla.append(p); };
 
-const id = new URLSearchParams(location.search).get('actividad');
+const url = new URLSearchParams(location.search);
+const id = url.get('actividad');
+const predicaId = url.get('predica');
 const { data: { session } } = await sb.auth.getSession();
 let diapositivas = [];
 let actual = 0;
 
 if (!session) estado('Para proyectar, primero <a href="entrar.html">entra con tu cuenta</a>.');
-else if (!id) estado('Abre la proyección desde la lista de canciones de un culto en el panel.');
+else if (!id && predicaId) {
+  const r = await sb.rpc('versiculos_predicas', { p: predicaId });
+  if (r.error) estado('No se pudo cargar la prédica. Revisa tu conexión o pide acceso.');
+  else if (!r.data.length) estado('Esta prédica todavía no tiene versículos listos.');
+  else {
+    document.title = 'Versículos · Proyección';
+    r.data.forEach((row, n) => {
+      diapositivas.push({ cancion: n, texto: row.texto, nombre: row.referencia });
+      const op = document.createElement('option');
+      op.value = n;
+      op.textContent = `${n + 1}. ${row.referencia}`;
+      saltar.append(op);
+    });
+    mostrar(0);
+  }
+} else if (!id) estado('Abre la proyección desde la lista de canciones de un culto en el panel.');
 else {
   const [act, lista] = await Promise.all([
     sb.from('actividades').select('titulo,inicio').eq('id', id).single(),

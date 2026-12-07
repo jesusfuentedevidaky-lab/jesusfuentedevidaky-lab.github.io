@@ -8,9 +8,9 @@ import { rangosDe } from './datos.js';
 
 const BALDE = 'perfiles';
 const LADO = 480;              // la foto se recorta cuadrada y se guarda a 480 × 480 px
-const CARGOS = { admin: 'Administración', pastor: 'Pastor', pastora: 'Pastora', anciano: 'Anciano' };
-const CLASE = { admin: 'chip--lider', pastor: 'chip--pastor', pastora: 'chip--pastor', anciano: 'chip--anciano' };
-const ORDEN = ['pastor', 'pastora', 'anciano', 'admin'];
+const CARGOS = { admin: 'Administración', pastor: 'Pastor', pastora: 'Pastora', anciano: 'Anciano', predicador: 'Predicador' };
+const CLASE = { admin: 'chip--lider', pastor: 'chip--pastor', pastora: 'chip--pastor', anciano: 'chip--anciano', predicador: 'chip--predicador' };
+const ORDEN = ['pastor', 'pastora', 'anciano', 'predicador', 'admin'];
 // Rangos de una persona (visibles para todos) más sus cargos si el que mira puede verlos; sin repetir.
 export const rangosVisibles = (d, id) => ORDEN.filter((c) => rangosDe(d, id).includes(c) || d.cargos.some((x) => x.persona_id === id && x.cargo === c));
 export const Rangos = ({ d, id, mini }) => rangosVisibles(d, id).filter((c) => c !== 'admin' || !mini)

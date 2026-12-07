@@ -56,9 +56,11 @@ export function calcularPermisos(d) {
   const areaPermite = (m, permiso) => misInt.some((i) => i.ministerio_id === m && i.area_id && areaTiene(i.area_id, permiso));
   const clave = (c) => d.ministerios.find((m) => m.clave === c)?.id;
   const perteneceClave = (c) => pertenece(clave(c));
+  const predicador = pastor || mios.includes('predicador');
+  const veProyeccion = admin || pastor || misInt.some((i) => i.ministerio_id === clave('audiovisuales') && ((i.area_id && (d.areas.find((a) => a.id === i.area_id)?.nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').startsWith('proyec')) || (!i.area_id && i.rol === 'lider')));
   return {
     junta: !!d.junta,
-    admin, pastor, pastora, veTodo: admin || pastor, misInt,
+    admin, pastor, pastora, predicador, veProyeccion, veTodo: admin || pastor, misInt,
     lideraMinisterio, lideraArea, gestiona, pertenece, clave, perteneceClave, puede, areaTiene, areaPermite,
     esLider: admin || misInt.some((i) => i.rol === 'lider' && (!i.area_id || areaTiene(i.area_id, 'equipo'))),
     veCanciones: admin || pastor || ['alabanza', 'audiovisuales', 'danza'].some(perteneceClave),

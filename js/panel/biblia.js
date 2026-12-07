@@ -25,7 +25,7 @@ const AT = 39;
 const TOTAL_CAPITULOS = LIBROS.reduce((s, l) => s + l[2], 0);   // 1189
 const libro = (id) => LIBROS.find((l) => l[0] === id);
 const nombreLibro = (id) => libro(id)?.[1] || id;
-const refLibro = (id) => (id === 'PSA' ? 'Salmo' : nombreLibro(id));   // para citas: «Salmo 23:1»
+export const refLibro = (id) => (id === 'PSA' ? 'Salmo' : nombreLibro(id));   // para citas: «Salmo 23:1»
 const COLORES = [['amarillo', 'Amarillo'], ['verde', 'Verde'], ['azul', 'Azul'], ['rosa', 'Rosa']];
 const sinTildes = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -84,7 +84,7 @@ function versiculosDe(contenido) {
 }
 
 const cacheCap = new Map();
-async function pedirCapitulo(id, cap) {
+export async function pedirCapitulo(id, cap) {
   const clave = `${id}.${cap}`;
   if (cacheCap.has(clave)) return cacheCap.get(clave);
   const ruta = `chapters/${clave}?content-type=json&include-notes=false&include-titles=true&include-chapter-numbers=false&include-verse-numbers=false&include-verse-spans=false`;

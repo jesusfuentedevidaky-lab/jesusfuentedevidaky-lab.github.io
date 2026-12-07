@@ -110,6 +110,7 @@ function Personas({ d, recargar }) {
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'admin')} disabled=${x.id === d.yo.id}
           onChange=${async (e) => { const marcar = e.target.checked; e.target.checked = !marcar; if (!marcar || await confirmar(`¿Dar a ${x.nombre} control total del sistema?`, { si: 'Sí, hacerlo administrador' })) cambiarCargo(x.id, 'admin', marcar); }} /> Administrador</label>
         ${esLider(x.id) && html`<label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'anciano')} onChange=${(e) => cambiarCargo(x.id, 'anciano', e.target.checked)} /> Anciano</label>`}
+        <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'predicador')} onChange=${(e) => cambiarCargo(x.id, 'predicador', e.target.checked)} /> Predicador</label>
         ${x.id !== d.yo.id && !tiene(x.id, 'admin') && html`<button class="enlace enlace--peligro" type="button" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar cuenta</button>`}
       </span></li>`)}</ul>
   </div>`;
