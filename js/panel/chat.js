@@ -1,6 +1,6 @@
 // Chat interno: un canal por ministerio, uno por área y grupos que crean los líderes.
 // Los mensajes llegan en tiempo real. Los pastores pueden leer todas las conversaciones.
-import { html, useState, useEffect, useRef, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt, confirmar } from './ui.js';
+import { html, useState, useEffect, useRef, ejecutar, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Campo, fmt, confirmar, Subpestanas } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
 import { PersonaFila } from './retrato.js';
 import { comprimirImagen, useGrabadora, puedeGrabar, subirAdjunto, subirDocumento, borrarAdjunto, FotoChat, AudioChat, DocumentoChat, VisorFoto, mmss } from './adjuntos.js';
@@ -117,26 +117,26 @@ export function Chat({ d, p, m }) {
   </div>`;
 }
 
-export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], editarGrupo, desde = null, avanzado = false }) {
+export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], editarGrupo, desde = null, avanzado = false, soloLectura = false }) {
   const directo = canal.tipo === 'directo';
   const [mensajes, setMensajes] = useState(null);
   const [error, setError] = useState(null);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const fondo = useRef();
-  // Borrar: el autor solo durante el primer minuto; admin, pastores y líderes del ministerio, siempre.
-  // En un mensaje directo nadie modera: cada quien borra lo suyo durante el primer minuto.
+  // Borrar: el autor solo durante los primeros 3 minutos; admin, pastores y líderes del ministerio, siempre.
+  // En un mensaje directo solo modera un pastor; cada quien borra lo suyo durante los primeros 3 minutos.
   const modera = !directo && (p.veTodo || (m && p.puede(m.id, 'chat')));
   const [, tic] = useState(0);
-  const aTiempo = (x) => Date.now() - new Date(x.creado_en).getTime() < 60000;
-  const puedeBorrar = (x) => modera || (x.persona_id === d.yo.id && aTiempo(x));
-  const hayRecientes = !modera && (mensajes || []).some((x) => x.persona_id === d.yo.id && aTiempo(x));
+  const aTiempo = (x) => Date.now() - new Date(x.creado_en).getTime() < 180000;
+  const puedeBorrar = (x) => !soloLectura && (modera || (x.persona_id === d.yo.id && aTiempo(x)));
+  const hayRecientes = !soloLectura && !modera && (mensajes || []).some((x) => x.persona_id === d.yo.id && aTiempo(x));
   const borrarMensaje = async (x) => {
-    if (!await confirmar(modera ? '¿Borrar este mensaje?' : '¿Borrar este mensaje? Solo se puede durante el primer minuto.')) return;
-    // Si la base de datos no lo deja (pasó el minuto), no devuelve filas: avisamos en vez de fingir que se borró.
+    if (!await confirmar(modera ? '¿Borrar este mensaje?' : '¿Borrar este mensaje? Solo se puede durante los primeros 3 minutos.')) return;
+    // Si la base de datos no lo deja (pasaron los 3 minutos), no devuelve filas: avisamos en vez de fingir que se borró.
     const r = await ejecutar(() => sb.from('mensajes').delete().eq('id', x.id).select('id'));
     if (!r) return;
-    if (!r.length) { toast('Ya pasó el minuto: solo un líder, un pastor o el administrador puede borrar este mensaje.', false); tic((n) => n + 1); return; }
+    if (!r.length) { toast('Ya pasaron los 3 minutos: solo un líder, un pastor o el administrador puede borrar este mensaje.', false); tic((n) => n + 1); return; }
     borrarAdjunto(x.adjunto);
     setMensajes((l) => l.filter((y) => y.id !== x.id));
     toast('Mensaje borrado.');
@@ -179,7 +179,7 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
   }, [canal.id, avanzado]);
   // Marca como leído al abrir y cuando llegan mensajes (máximo una vez cada 5 s).
   useEffect(() => {
-    if (!avanzado || !mensajes || document.visibilityState === 'hidden') return;
+    if (soloLectura || !avanzado || !mensajes || document.visibilityState === 'hidden') return;
     const u = ultimoLeido.current;
     const espera = Math.max(0, 5000 - (Date.now() - u.t));
     if (u.timer) return;
@@ -245,7 +245,7 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
       ${canal.tipo === 'grupo' && html`<span class="fila__detalle">${miembros.length} ${miembros.length === 1 ? 'integrante' : 'integrantes'}</span>
         ${m && p.puede(m.id, 'chat') && html`<button class="enlace" onClick=${editarGrupo}>Editar grupo</button>`}`}
     </header>
-    <p class="chat__aviso">${directo ? 'Conversación privada: solo ustedes dos pueden leerla.' : canal.tipo === 'junta' ? 'Conversación privada de la junta.' : 'Los pastores pueden leer esta conversación.'} «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
+    <p class="chat__aviso">${directo ? 'Conversación privada. Los pastores pueden leerla.' : canal.tipo === 'junta' ? 'Conversación privada de la junta.' : 'Los pastores pueden leer esta conversación.'} «Ninguna palabra corrompida salga de vuestra boca, sino la que sea buena para la necesaria edificación» (Efesios 4:29).</p>
     ${avanzado && (mensajes || []).some((x) => x.fijado_en) && html`<div class="chat__fijados">
       <strong>📌 Fijados (${mensajes.filter((x) => x.fijado_en).length})</strong>
       <ul>${mensajes.filter((x) => x.fijado_en).map((x) => html`<li key=${x.id}><button type="button" class="enlace" onClick=${() => irA(x.id)}>
@@ -272,7 +272,7 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
           ${avanzado && x.votacion_id ? html`<${TarjetaVotacion} d=${d} p=${p} v=${vt[x.votacion_id]} votos=${votos.filter((o) => o.votacion_id === x.votacion_id)} />`
             : x.texto && html`<span class="burbuja__texto">${x.texto}</span>`}
           <span class="burbuja__hora">${fmt.hora.format(new Date(x.creado_en))}
-            ${avanzado && html` <button class="enlace" type="button" onClick=${() => setRespuesta(x)}>Responder</button>
+            ${avanzado && !soloLectura && html` <button class="enlace" type="button" onClick=${() => setRespuesta(x)}>Responder</button>
               <button class="enlace" type="button" onClick=${() => fijar(x)}>${x.fijado_en ? 'Desfijar' : 'Fijar'}</button>`}
             ${puedeBorrar(x) && html` <button class="enlace" aria-label="Borrar mensaje"
               onClick=${() => borrarMensaje(x)}>Borrar</button>`}</span>
@@ -282,7 +282,7 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
       })}
       <div ref=${fondo}></div>
     </div>
-    ${foto && html`<div class="chat__vista-foto">
+    ${soloLectura ? html`<p class="ayuda">Solo lectura.</p>` : html`${foto && html`<div class="chat__vista-foto">
       <img src=${foto.vista} alt="Foto lista para enviar" />
       <span>Escribe un comentario si quieres y presiona «Enviar».</span>
       <button class="enlace" type="button" onClick=${() => { URL.revokeObjectURL(foto.vista); setFoto(null); }}>Quitar foto</button>
@@ -314,7 +314,7 @@ export function Conversacion({ d, p, m = null, canal, titulo, miembros = [], edi
         ? html`<button class="chat__enviar" type="submit" disabled=${(!texto.trim() && !foto) || enviando} aria-label="Enviar"></button>`
         : html`<button class="chat__enviar chat__enviar--micro" type="button" onClick=${grabadora.empezar} disabled=${enviando}
             aria-label="Grabar nota de voz" title="Grabar nota de voz"></button>`}
-    </form>`}
+    </form>`}`}
     ${enviando && html`<p class="chat__subiendo" role="status">Enviando…</p>`}
     ${visor && html`<${VisorFoto} url=${visor} cerrar=${() => setVisor(null)} />`}
   </section>`;
@@ -373,14 +373,66 @@ function FormGrupo({ d, m, grupo, miembros, cerrar, guardado }) {
   <//>`;
 }
 
+// Para pastores: todos los mensajes directos, solo para leer.
+function MensajesPrivados({ d, p }) {
+  const [ver, setVer] = useState(null);
+  const c = useConsulta(async () => {
+    const canales = datosDe(await sb.from('canales').select('id,creado_en').eq('tipo', 'directo'));
+    const ids = canales.map((k) => k.id);
+    if (!ids.length) return [];
+    const [miembros, ultimos] = await Promise.all([
+      sb.from('canal_miembros').select('canal_id,persona_id').in('canal_id', ids),
+      sb.from('mensajes').select('canal_id,creado_en').in('canal_id', ids).order('creado_en', { ascending: false }).limit(1000),
+    ]);
+    const ms = datosDe(miembros); const us = datosDe(ultimos);
+    return canales.map((k) => ({ id: k.id, gente: ms.filter((x) => x.canal_id === k.id).map((x) => x.persona_id), ultimo: us.find((x) => x.canal_id === k.id)?.creado_en }))
+      .filter((k) => k.ultimo).sort((a, b) => new Date(b.ultimo) - new Date(a.ultimo));
+  }, []);
+  // Solo un pastor borra de verdad el registro: primero los archivos del chat, luego la conversación.
+  const eliminar = async (k) => {
+    const nombres = k.gente.map((i) => nombreDe(d, i)).join(' y ');
+    if (!(await confirmar(`¿Eliminar por completo la conversación de ${nombres}? Se borran todos sus mensajes y archivos y no se puede deshacer.`, { si: 'Eliminar por completo' }))) return;
+    try {
+      const balde = sb.storage.from('chat');
+      const carpetas = datosDe(await balde.list(k.id, { limit: 1000 }));
+      const rutas = [];
+      for (const f of carpetas) {
+        const archivos = datosDe(await balde.list(`${k.id}/${f.name}`, { limit: 1000 }));
+        archivos.forEach((a) => rutas.push(`${k.id}/${f.name}/${a.name}`));
+      }
+      if (rutas.length) { const { error } = await balde.remove(rutas); if (error) throw error; }
+      const { error } = await sb.rpc('eliminar_directo', { c: k.id });
+      if (error) throw error;
+      toast('Conversación eliminada por completo');
+      setVer(null); c.recargar();
+    } catch (e) { toast(mensajeError(e), false); }
+  };
+  if (c.error) return html`<${ErrorCarga} error=${c.error} reintentar=${c.recargar} />`;
+  if (!c.datos) return html`<${Cargando} />`;
+  const abierto = c.datos.find((k) => k.id === ver);
+  if (abierto) return html`<div>
+    <button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setVer(null)}>Volver</button>
+    <${Conversacion} key=${abierto.id} d=${d} p=${p} canal=${{ id: abierto.id, tipo: 'directo' }} titulo=${abierto.gente.map((i) => nombreDe(d, i)).join(' y ')} soloLectura />
+  </div>`;
+  if (!c.datos.length) return html`<p class="ayuda">No hay mensajes privados.</p>`;
+  return html`<ul class="filas">${c.datos.map((k) => html`<li class="fila" key=${k.id}>
+    ${k.gente.map((i, n) => html`${n > 0 && ' y '}<${PersonaFila} d=${d} id=${i} />`)}
+    <small>${fmt.fechaHora.format(new Date(k.ultimo))}</small>
+    <button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setVer(k.id)}>Ver</button>
+    <button class="enlace enlace--peligro" type="button" onClick=${() => eliminar(k)}>Eliminar por completo</button>
+  </li>`)}</ul>`;
+}
+
 // Para pastores: todas las conversaciones de la iglesia, de solo lectura salvo que escriban.
 export function TodasLasConversaciones({ d, p }) {
   const [m, setM] = useState(d.ministerios[0]?.id);
+  const [vista, setVista] = useState('ministerios');
   const min = d.ministerios.find((x) => x.id === m);
   return html`<div class="bloque">
     <h2>Conversaciones de los ministerios</h2>
-    <div class="barra-herramientas"><label for="sup-chat">Ministerio</label>
+    ${p.pastor && html`<${Subpestanas} actual=${vista} cambiar=${setVista} pestanas=${[{ id: 'ministerios', texto: 'Ministerios' }, { id: 'privados', texto: 'Mensajes privados' }]} />`}
+    ${p.pastor && vista === 'privados' ? html`<${MensajesPrivados} d=${d} p=${p} />` : html`<div class="barra-herramientas"><label for="sup-chat">Ministerio</label>
       <select id="sup-chat" value=${m} onChange=${(e) => setM(e.target.value)}>${d.ministerios.map((x) => html`<option value=${x.id}>${x.nombre}</option>`)}</select></div>
-    ${min && html`<${Chat} key=${min.id} d=${d} p=${p} m=${min} />`}
+    ${min && html`<${Chat} key=${min.id} d=${d} p=${p} m=${min} />`}`}
   </div>`;
 }

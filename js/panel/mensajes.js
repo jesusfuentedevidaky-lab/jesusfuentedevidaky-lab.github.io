@@ -20,7 +20,7 @@ export function Mensajes({ d, p, canalId }) {
       sb.from('mensajes').select('canal_id,persona_id,texto,adjunto_tipo,creado_en').in('canal_id', ids).order('creado_en', { ascending: false }).limit(400),
     ]);
     const ms = datosDe(miembros); const us = datosDe(ultimos);
-    return canales.map((k) => ({
+    return canales.filter((k) => ms.some((x) => x.canal_id === k.id && x.persona_id === d.yo.id)).map((k) => ({
       id: k.id,
       otra: ms.find((x) => x.canal_id === k.id && x.persona_id !== d.yo.id)?.persona_id,
       ultimo: us.find((x) => x.canal_id === k.id) || null,
