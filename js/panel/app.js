@@ -11,6 +11,7 @@ import { Supervision } from './supervision.js';
 import { EditorWeb } from './editor-web.js';
 import { Mensajes } from './mensajes.js';
 import { Junta } from './junta.js';
+import { Cumpleanos } from './cumpleanos.js';
 import { Administracion } from './admin.js';
 import { Retrato } from './retrato.js';
 import { usePedidosNuevos, AvisoPedidos } from './pedidos.js';
@@ -118,6 +119,7 @@ function App({ sesion }) {
     { id: 'comunidad', texto: 'Comunidad' },
     { id: 'biblia', texto: 'Biblia' },
     { id: 'calendario', texto: 'Calendario' },
+    { id: 'cumpleanos', texto: 'Cumpleaños' },
     ...misMinisterios.map((m) => ({ id: `m/${m.clave}`, texto: m.nombre })),
     { id: 'mensajes', texto: 'Mensajes' },
     ...(p.junta ? [{ id: 'junta', texto: 'Junta' }] : []),
@@ -155,6 +157,7 @@ function App({ sesion }) {
         : seccion === 'mensajes' ? html`<${Mensajes} d=${d} p=${p} canalId=${leerRuta()[1] || null} />`
         : seccion === 'junta' && p.junta ? html`<${Junta} d=${d} p=${p} />`
         : seccion === 'admin' && p.admin ? html`<${Administracion} key=${clave || 'admin'} d=${d} p=${p} recargar=${recargar} sub=${clave} />`
+        : seccion === 'cumpleanos' ? html`<${Cumpleanos} d=${d} />`
         : seccion === 'comunidad' ? html`<${Comunidad} d=${d} p=${p} />`
         : seccion === 'biblia' ? html`<${Biblia} d=${d} p=${p} ruta=${ruta.slice(1)} />`
         : seccion === 'perfil' ? html`<${Perfil} d=${d} recargar=${recargar} />`

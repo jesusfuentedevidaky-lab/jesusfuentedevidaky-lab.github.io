@@ -769,3 +769,10 @@
 .chip--pastor { background: #5b2a86; color: #fff; }
 .chip--anciano { background: #7a1f2b; color: #fff; }
 .chip.mini { font-size: .7rem; padding: .05rem .4rem; margin-left: .3rem; }
+
+/* ---------- Cumpleaños ---------- */
+.cumple { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.cumple__fecha { display: grid; justify-items: end; text-align: right; line-height: 1.25; }
+.cumple__fecha small { color: var(--gris); }
+.cumple--hoy { background: #fff7e3; border-radius: 12px; padding-inline: .75rem; }
+.cumple--hoy .cumple__fecha small { color: #8a5a00; font-weight: 600; }
