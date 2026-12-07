@@ -1,16 +1,17 @@
 // Predicación: herramienta para que pastores, pastoras y predicadores preparen su prédica.
-// Cada prédica es privada de quien la escribe (migración 042). Los versículos se traen de la
-// RVR1960 (API.Bible, función «biblia») y, al marcar la prédica como «lista», Proyección los ve.
+// Cada prédica es privada de quien la escribe (migración 042). Las citas se
+// comprueban con la tabla de versículos por capítulo (sin depender de una Biblia conectada) y, al marcar
+// la prédica como «lista», Proyección los ve.
 import { html, useState, useEffect, useRef, useConsulta, datosDe, Cargando, ErrorCarga, Campo, toast, confirmar } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
-import { leerCita, pedirCapitulo, refLibro } from './biblia.js';
+import { leerCita, refLibro } from './biblia.js';
+import { VERSOS } from './versos-por-capitulo.js';
 import { PersonaFila } from './retrato.js';
 
 const VACIO = { introduccion: '', puntos: [{ titulo: '', desarrollo: '' }], conclusion: '', llamado: '', notas: '' };
 const fechaLarga = (f) => { if (!f) return 'Sin fecha'; const t = new Date(`${f}T12:00`).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
 const fechaCorta = (f) => f ? new Date(`${f}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha';
 
-// «Romanos 8:28-30», «Juan 3:16», «Salmo 23» → { referencia, texto } en RVR1960.
 // Abreviaturas comunes que el lector de citas no reconoce por sí solo.
 const ABREV = { jn: 'juan', jua: 'juan', mt: 'mateo', mr: 'marcos', mc: 'marcos', lc: 'lucas', ro: 'romanos', gn: 'genesis', ex: 'exodo',
   lv: 'levitico', nm: 'numeros', dt: 'deuteronomio', jos: 'josue', jue: 'jueces', sal: 'salmos', sl: 'salmos', pr: 'proverbios', prov: 'proverbios',
@@ -18,26 +19,24 @@ const ABREV = { jn: 'juan', jua: 'juan', mt: 'mateo', mr: 'marcos', mc: 'marcos'
   ef: 'efesios', fil: 'filipenses', flp: 'filipenses', col: 'colosenses', heb: 'hebreos', stg: 'santiago', ap: 'apocalipsis', apoc: 'apocalipsis' };
 const expandir = (t) => t.trim().replace(/^([1-3]\s?)?([a-zA-ZñÑáéíóúÁÉÍÓÚ]+)\.?(?=\s+\d)/, (m, num = '', nom) => `${num}${ABREV[nom.toLowerCase()] || nom}`);
 
+// Comprueba la cita con la tabla de versículos (sin Biblia conectada) y la devuelve bien escrita.
 export async function buscarPasaje(entrada) {
   entrada = expandir(entrada);
   const c = leerCita(entrada);
-  if (!c) throw new Error('No reconozco esa cita. Escríbela así: Juan 3:16 o Romanos 8:28-30.');
-  const fin = (entrada.match(/[:.]\s*\d{1,3}\s*[-–]\s*(\d{1,3})/) || [])[1];
-  let versiculos;
-  try { ({ versiculos } = await pedirCapitulo(c.id, c.cap)); }
-  catch {
-    // Sin la Biblia conectada (la RVR1960 necesita licencia): se guarda solo la cita, bien escrita.
-    const hasta = Math.max(c.vers || 0, Number(fin) || 0);
-    return { referencia: `${refLibro(c.id)} ${c.cap}${c.vers ? `:${c.vers}${hasta > c.vers ? `-${hasta}` : ''}` : ''}`, texto: '', sinTexto: true };
+  if (!c) {
+    const libro = leerCita(entrada.replace(/(\s)\d{1,3}/, '$11'));   // ¿el libro existe y el capítulo se pasa?
+    if (libro) throw new Error(`${refLibro(libro.id)} solo tiene ${VERSOS[libro.id].length} capítulos.`);
+    throw new Error('No reconozco esa cita. Escríbela así: Juan 3:16 o Romanos 8:28-30.');
   }
-  const desde = c.vers || 1;
-  const hasta = c.vers ? Math.max(desde, Number(fin) || desde) : versiculos.length ? versiculos[versiculos.length - 1].n : 1;
-  const sel = versiculos.filter((v) => v.n >= desde && v.n <= hasta);
-  if (!sel.length) throw new Error('Ese versículo no existe en ese capítulo.');
-  if (sel.length > 40) throw new Error('Son demasiados versículos juntos. Elige un pasaje más corto.');
-  const referencia = `${refLibro(c.id)} ${c.cap}${c.vers ? `:${desde}${hasta > desde ? `-${hasta}` : ''}` : ''}`;
-  const texto = sel.length === 1 ? sel[0].texto.trim() : sel.map((v) => `${v.n} ${v.texto.trim()}`).join(' ');
-  return { referencia, texto };
+  const nombre = refLibro(c.id);
+  const max = VERSOS[c.id]?.[c.cap - 1];
+  if (!max) throw new Error(`${nombre} no tiene capítulo ${c.cap}.`);
+  if (!c.vers) return { referencia: `${nombre} ${c.cap}`, texto: '' };
+  const fin = Number((entrada.match(/[:.]\s*\d{1,3}\s*[-–]\s*(\d{1,3})/) || [])[1]) || 0;
+  if (c.vers > max) throw new Error(`${nombre} ${c.cap} solo tiene ${max} versículos.`);
+  if (fin && fin < c.vers) throw new Error('El último versículo debe ir después del primero.');
+  if (fin > max) throw new Error(`${nombre} ${c.cap} solo tiene ${max} versículos.`);
+  return { referencia: `${nombre} ${c.cap}:${c.vers}${fin > c.vers ? `-${fin}` : ''}`, texto: '' };
 }
 
 export function Predicacion({ d }) {
@@ -122,12 +121,12 @@ function Editor({ id, alCambiar, alBorrar, pulpito }) {
     if (!t) return;
     setBuscando(true);
     try {
-      const { referencia, texto, sinTexto } = await buscarPasaje(t);
+      const { referencia, texto } = await buscarPasaje(t);
       const orden = (vers.at(-1)?.orden || 0) + 1;
       const { data, error } = await sb.from('predica_versiculos').insert({ predica_id: id, orden, referencia, texto }).select('id,orden,referencia,texto').single();
       if (error) throw error;
       setVers([...vers, data]); if (entrada === undefined) setCita('');
-      toast(sinTexto ? `${referencia} añadido (sin texto: puedes pegarlo abajo si quieres)` : `${referencia} añadido`);
+      toast(`${referencia} añadido`);
     } catch (e) { toast(mensajeError(e), false); }
     setBuscando(false);
   };
