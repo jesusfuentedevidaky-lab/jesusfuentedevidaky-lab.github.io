@@ -92,7 +92,6 @@ export function ListaCulto({ d, p, actividad }) {
     </ol>
     ${lista.length > 0 && html`<div class="acciones-lista">
       <a class="boton boton--principal mini" href=${escenario(`actividad=${actividad.id}`)}>Abrir en modo escenario</a>
-      <a class="boton boton--borde-oscuro mini" href=${`proyeccion.html?actividad=${actividad.id}`} target="_blank" rel="noopener">Proyección</a>
     </div>`}
     ${puedeElegir && html`<form class="agregar" onSubmit=${agregar}>
       <div class="campo"><label for=${`lc-${actividad.id}`}>Agregar canción</label>

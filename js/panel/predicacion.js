@@ -7,7 +7,7 @@ import { leerCita, pedirCapitulo, refLibro } from './biblia.js';
 import { PersonaFila } from './retrato.js';
 
 const VACIO = { introduccion: '', puntos: [{ titulo: '', desarrollo: '' }], conclusion: '', llamado: '', notas: '' };
-const fechaLarga = (f) => f ? new Date(`${f}T12:00`).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Sin fecha';
+const fechaLarga = (f) => { if (!f) return 'Sin fecha'; const t = new Date(`${f}T12:00`).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
 const fechaCorta = (f) => f ? new Date(`${f}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha';
 
 // «Romanos 8:28-30», «Juan 3:16», «Salmo 23» → { referencia, texto } en RVR1960.
@@ -230,10 +230,14 @@ function Pulpito({ id, cerrar }) {
   </section>`;
 }
 
-// ---------- Para Audiovisuales · Proyección: solo los versículos ----------
+// ---------- Para Audiovisuales · Proyección: solo la cita y el comienzo del versículo, en orden ----------
+const comienzo = (t, palabras = 9) => {
+  const w = (t || '').replace(/^\d+\s+/, '').split(/\s+/);
+  return w.length > palabras ? `${w.slice(0, palabras).join(' ')}…` : w.join(' ');
+};
+
 export function VersiculosPredica({ d }) {
   const { datos, error, cargando, recargar } = useConsulta(async () => datosDe(await sb.rpc('versiculos_predicas')), []);
-  const copiar = async (t) => { try { await navigator.clipboard.writeText(t); toast('Copiado'); } catch { toast('No se pudo copiar', false); } };
   if (cargando) return html`<${Cargando} />`;
   if (error) return html`<${ErrorCarga} error=${error} reintentar=${recargar} />`;
   const grupos = [];
@@ -242,20 +246,10 @@ export function VersiculosPredica({ d }) {
     if (!g) grupos.push(g = { id: v.predica_id, fecha: v.fecha, autor: v.autor_id, versos: [] });
     g.versos.push(v);
   }
-  return html`<div class="versiculos-proy">
-    <p class="ayuda">Versículos de las próximas prédicas, en el orden en que se van a leer (Reina-Valera 1960).</p>
-    ${!grupos.length ? html`<p>Todavía no hay versículos de prédicas listas.</p>` : grupos.map((g) => html`<div class="bloque" key=${g.id}>
-      <div class="versiculos-proy__cab">
-        <div><h2>${fechaLarga(g.fecha)}</h2><${PersonaFila} d=${d} id=${g.autor} /></div>
-        <span>
-          <button class="boton boton--borde-oscuro mini" type="button" onClick=${() => copiar(g.versos.map((v) => `${v.referencia}\n${v.texto}`).join('\n\n'))}>Copiar todos</button>
-          <a class="boton boton--principal mini" href=${`proyeccion.html?predica=${g.id}`} target="_blank" rel="noopener">Proyectar</a>
-        </span>
-      </div>
-      <ol class="predica-versos">${g.versos.map((v) => html`<li key=${v.orden + v.referencia}>
-        <div class="predica-versos__cab"><b>${v.referencia}</b>
-          <button class="enlace" type="button" onClick=${() => copiar(`${v.referencia}\n${v.texto}`)}>Copiar</button></div>
-        <p>${v.texto}</p></li>`)}</ol>
-    </div>`)}
-  </div>`;
+  if (!grupos.length) return html`<p class="ayuda">Todavía no hay versículos de prédicas listas.</p>`;
+  return html`<div class="versiculos-proy">${grupos.map((g) => html`<div class="bloque" key=${g.id}>
+    <div class="versiculos-proy__cab"><h2>${fechaLarga(g.fecha)}</h2><${PersonaFila} d=${d} id=${g.autor} /></div>
+    <ol class="guia-versos">${g.versos.map((v) => html`<li key=${v.orden + v.referencia}>
+      <b>${v.referencia}</b> <span>${comienzo(v.texto)}</span></li>`)}</ol>
+  </div>`)}</div>`;
 }
