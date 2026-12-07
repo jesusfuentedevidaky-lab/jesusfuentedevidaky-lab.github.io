@@ -11,11 +11,25 @@ const fechaLarga = (f) => { if (!f) return 'Sin fecha'; const t = new Date(`${f}
 const fechaCorta = (f) => f ? new Date(`${f}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha';
 
 // «Romanos 8:28-30», «Juan 3:16», «Salmo 23» → { referencia, texto } en RVR1960.
+// Abreviaturas comunes que el lector de citas no reconoce por sí solo.
+const ABREV = { jn: 'juan', jua: 'juan', mt: 'mateo', mr: 'marcos', mc: 'marcos', lc: 'lucas', ro: 'romanos', gn: 'genesis', ex: 'exodo',
+  lv: 'levitico', nm: 'numeros', dt: 'deuteronomio', jos: 'josue', jue: 'jueces', sal: 'salmos', sl: 'salmos', pr: 'proverbios', prov: 'proverbios',
+  ec: 'eclesiastes', is: 'isaias', jer: 'jeremias', ez: 'ezequiel', dn: 'daniel', os: 'oseas', hch: 'hechos', ga: 'galatas', gl: 'galatas',
+  ef: 'efesios', fil: 'filipenses', flp: 'filipenses', col: 'colosenses', heb: 'hebreos', stg: 'santiago', ap: 'apocalipsis', apoc: 'apocalipsis' };
+const expandir = (t) => t.trim().replace(/^([1-3]\s?)?([a-zA-ZñÑáéíóúÁÉÍÓÚ]+)\.?(?=\s+\d)/, (m, num = '', nom) => `${num}${ABREV[nom.toLowerCase()] || nom}`);
+
 export async function buscarPasaje(entrada) {
+  entrada = expandir(entrada);
   const c = leerCita(entrada);
   if (!c) throw new Error('No reconozco esa cita. Escríbela así: Juan 3:16 o Romanos 8:28-30.');
   const fin = (entrada.match(/[:.]\s*\d{1,3}\s*[-–]\s*(\d{1,3})/) || [])[1];
-  const { versiculos } = await pedirCapitulo(c.id, c.cap);
+  let versiculos;
+  try { ({ versiculos } = await pedirCapitulo(c.id, c.cap)); }
+  catch {
+    // Sin la Biblia conectada (la RVR1960 necesita licencia): se guarda solo la cita, bien escrita.
+    const hasta = Math.max(c.vers || 0, Number(fin) || 0);
+    return { referencia: `${refLibro(c.id)} ${c.cap}${c.vers ? `:${c.vers}${hasta > c.vers ? `-${hasta}` : ''}` : ''}`, texto: '', sinTexto: true };
+  }
   const desde = c.vers || 1;
   const hasta = c.vers ? Math.max(desde, Number(fin) || desde) : versiculos.length ? versiculos[versiculos.length - 1].n : 1;
   const sel = versiculos.filter((v) => v.n >= desde && v.n <= hasta);
@@ -108,12 +122,12 @@ function Editor({ id, alCambiar, alBorrar, pulpito }) {
     if (!t) return;
     setBuscando(true);
     try {
-      const { referencia, texto } = await buscarPasaje(t);
+      const { referencia, texto, sinTexto } = await buscarPasaje(t);
       const orden = (vers.at(-1)?.orden || 0) + 1;
       const { data, error } = await sb.from('predica_versiculos').insert({ predica_id: id, orden, referencia, texto }).select('id,orden,referencia,texto').single();
       if (error) throw error;
       setVers([...vers, data]); if (entrada === undefined) setCita('');
-      toast(`${referencia} añadido`);
+      toast(sinTexto ? `${referencia} añadido (sin texto: puedes pegarlo abajo si quieres)` : `${referencia} añadido`);
     } catch (e) { toast(mensajeError(e), false); }
     setBuscando(false);
   };
@@ -129,6 +143,12 @@ function Editor({ id, alCambiar, alBorrar, pulpito }) {
     if (!(await confirmar(`¿Quitar ${v.referencia} de la prédica?`, { si: 'Quitar versículo' }))) return;
     const { error } = await sb.from('predica_versiculos').delete().eq('id', v.id);
     if (error) toast(mensajeError(error), false); else setVers(vers.filter((x) => x.id !== v.id));
+  };
+  const guardarTexto = async (v, texto) => {
+    const t = texto.trim();
+    if (!t) return;
+    const { error } = await sb.from('predica_versiculos').update({ texto: t.slice(0, 6000) }).eq('id', v.id);
+    if (error) toast(mensajeError(error), false); else { setVers(vers.map((x) => x.id === v.id ? { ...x, texto: t } : x)); toast('Texto guardado'); }
   };
   const borrar = async () => {
     if (!(await confirmar('¿Eliminar esta prédica? No se puede deshacer.', { si: 'Eliminar prédica' }))) return;
@@ -189,7 +209,8 @@ function Editor({ id, alCambiar, alBorrar, pulpito }) {
             <span><button class="enlace" type="button" disabled=${i === 0} onClick=${() => moverVers(i, -1)}>Subir</button>
             <button class="enlace" type="button" disabled=${i === vers.length - 1} onClick=${() => moverVers(i, 1)}>Bajar</button>
             <button class="enlace enlace--peligro" type="button" onClick=${() => quitarVers(v)}>Quitar</button></span></div>
-          <p>${v.texto}</p></li>`)}</ol>`}
+          ${v.texto ? html`<p>${v.texto}</p>` : html`<textarea class="predica-versos__texto" rows="2" placeholder="Opcional: pega aquí el texto del versículo"
+            onChange=${(e) => guardarTexto(v, e.target.value)}></textarea>`}</li>`)}</ol>`}
     </div>
   </div>`;
 }
@@ -224,7 +245,7 @@ function Pulpito({ id, cerrar }) {
       ${c.puntos.filter((pt) => pt.titulo || pt.desarrollo).map((pt, i) => html`<h2>${i + 1}. ${pt.titulo}</h2>${parrafos(pt.desarrollo)}`)}
       ${c.conclusion && html`<h2>Conclusión</h2>${parrafos(c.conclusion)}`}
       ${c.llamado && html`<h2>Llamado</h2>${parrafos(c.llamado)}`}
-      ${datos.versiculos.length > 0 && html`<h2>Versículos</h2><ol class="pulpito__versos">${datos.versiculos.map((v) => html`<li><b>${v.referencia}</b> ${v.texto}</li>`)}</ol>`}
+      ${datos.versiculos.length > 0 && html`<h2>Versículos</h2><ol class="pulpito__versos">${datos.versiculos.map((v) => html`<li><b>${v.referencia}</b>${v.texto ? ` ${v.texto}` : ''}</li>`)}</ol>`}
       ${c.notas && html`<h2>Notas</h2>${parrafos(c.notas)}`}
     </article>
   </section>`;

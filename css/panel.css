@@ -791,8 +791,8 @@
 .predica-editor__barra { display: flex; align-items: center; gap: 1rem; justify-content: flex-end; }
 .guardado { margin-right: auto; color: var(--gris); font-size: .9rem; }
 .guardado--error { color: #8a2424; }
-.predica-base { display: flex; gap: .5rem; align-items: center; }
-.predica-base input { flex: 1; }
+.predica-base { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.predica-base input { flex: 1 1 9rem; min-width: 0; }
 .predica-punto { border: 1px solid var(--linea); border-radius: 12px; padding: 1rem 1.1rem 1.1rem; display: grid; gap: .8rem; margin: 0; }
 .predica-punto legend { font-weight: 600; padding: 0 .4rem; }
 .predica-punto__acciones { display: flex; gap: 1rem; justify-content: flex-end; margin-top: -.4rem; }
@@ -822,3 +822,4 @@
 .guia-versos li { padding: .55rem 0; border-bottom: 1px solid var(--linea); line-height: 1.45; }
 .guia-versos b { font-size: 1.1rem; margin-right: .5rem; }
 .guia-versos span { color: var(--gris); font-family: var(--serif); }
+.predica-versos__texto { width: 100%; margin-top: .35rem; font: inherit; font-family: var(--serif); padding: .5rem .7rem; border: 1.5px dashed var(--linea); border-radius: 10px; background: var(--papel); }
