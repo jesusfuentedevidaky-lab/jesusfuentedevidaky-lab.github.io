@@ -39,6 +39,21 @@ export async function buscarPasaje(entrada) {
   return { referencia: `${nombre} ${c.cap}:${c.vers}${fin > c.vers ? `-${fin}` : ''}`, texto: '' };
 }
 
+// Memoria de la iglesia (migración 043): si alguien ya pegó el texto de esta cita, se usa solo.
+// Para un pasaje («Juan 3:16-18») también sirve si están guardados todos sus versículos sueltos.
+async function textoGuardado(referencia) {
+  const m = referencia.match(/^(.+):(\d+)-(\d+)$/);
+  const refs = m ? [referencia, ...Array.from({ length: Number(m[3]) - Number(m[2]) + 1 }, (_, i) => `${m[1]}:${Number(m[2]) + i}`)] : [referencia];
+  const { data } = await sb.from('textos_biblicos').select('referencia,texto').in('referencia', refs);
+  const mapa = new Map((data || []).map((x) => [x.referencia, x.texto]));
+  if (mapa.has(referencia)) return mapa.get(referencia);
+  if (m && refs.slice(1).every((r) => mapa.has(r))) return refs.slice(1).map((r) => `${r.split(':')[1]} ${mapa.get(r)}`).join(' ');
+  return '';
+}
+async function recordarTexto(referencia, texto) {
+  await sb.from('textos_biblicos').upsert({ referencia, texto }, { onConflict: 'referencia' });
+}
+
 export function Predicacion({ d }) {
   const { datos, error, cargando, recargar } = useConsulta(async () =>
     datosDe(await sb.from('predicas').select('id,titulo,fecha,estado,actualizado_en').order('fecha', { ascending: false, nullsFirst: true })), []);
@@ -121,12 +136,13 @@ function Editor({ id, alCambiar, alBorrar, pulpito }) {
     if (!t) return;
     setBuscando(true);
     try {
-      const { referencia, texto } = await buscarPasaje(t);
+      const { referencia } = await buscarPasaje(t);
+      const texto = await textoGuardado(referencia);
       const orden = (vers.at(-1)?.orden || 0) + 1;
       const { data, error } = await sb.from('predica_versiculos').insert({ predica_id: id, orden, referencia, texto }).select('id,orden,referencia,texto').single();
       if (error) throw error;
       setVers([...vers, data]); if (entrada === undefined) setCita('');
-      toast(`${referencia} añadido`);
+      toast(texto ? `${referencia} añadido con su texto` : `${referencia} añadido`);
     } catch (e) { toast(mensajeError(e), false); }
     setBuscando(false);
   };
@@ -147,7 +163,10 @@ function Editor({ id, alCambiar, alBorrar, pulpito }) {
     const t = texto.trim();
     if (!t) return;
     const { error } = await sb.from('predica_versiculos').update({ texto: t.slice(0, 6000) }).eq('id', v.id);
-    if (error) toast(mensajeError(error), false); else { setVers(vers.map((x) => x.id === v.id ? { ...x, texto: t } : x)); toast('Texto guardado'); }
+    if (error) { toast(mensajeError(error), false); return; }
+    setVers(vers.map((x) => x.id === v.id ? { ...x, texto: t } : x));
+    await recordarTexto(v.referencia, t.slice(0, 6000));
+    toast('Texto guardado. La próxima vez que alguien añada esta cita, saldrá solo.');
   };
   const borrar = async () => {
     if (!(await confirmar('¿Eliminar esta prédica? No se puede deshacer.', { si: 'Eliminar prédica' }))) return;
