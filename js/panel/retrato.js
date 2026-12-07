@@ -8,13 +8,13 @@ import { rangosDe } from './datos.js';
 
 const BALDE = 'perfiles';
 const LADO = 480;              // la foto se recorta cuadrada y se guarda a 480 × 480 px
-const CARGOS = { admin: 'Administración', pastor: 'Pastor', pastora: 'Pastora', anciano: 'Anciano', predicador: 'Predicador' };
-const CLASE = { admin: 'chip--lider', pastor: 'chip--pastor', pastora: 'chip--pastor', anciano: 'chip--anciano', predicador: 'chip--predicador' };
-const ORDEN = ['pastor', 'pastora', 'anciano', 'predicador', 'admin'];
+const CARGOS = { admin: 'Administración', pastor: 'Pastor', pastora: 'Pastora', anciano: 'Anciano', predicador: 'Predicador', lider: 'Líder' };
+const CLASE = { admin: 'chip--lider', pastor: 'chip--pastor', pastora: 'chip--pastora', anciano: 'chip--anciano', predicador: 'chip--predicador', lider: 'chip--rango-lider' };
+const ORDEN = ['pastor', 'pastora', 'anciano', 'predicador', 'lider', 'admin'];
 // Rangos de una persona (visibles para todos) más sus cargos si el que mira puede verlos; sin repetir.
 export const rangosVisibles = (d, id) => ORDEN.filter((c) => rangosDe(d, id).includes(c) || d.cargos.some((x) => x.persona_id === id && x.cargo === c));
 export const Rangos = ({ d, id, mini }) => rangosVisibles(d, id).filter((c) => c !== 'admin' || !mini)
-  .map((c) => html`<span class=${`chip ${CLASE[c]}${mini ? ' mini' : ''}`} key=${c}>${mini && c === 'pastor' ? 'Pastor/a' : mini && c === 'pastora' ? 'Pastor/a' : CARGOS[c]}</span> `);
+  .map((c) => html`<span class=${`chip ${CLASE[c]}${mini ? ' mini' : ''}`} key=${c}>${CARGOS[c]}</span> `);
 
 const persona = (d, id) => d.personas.find((x) => x.id === id) || { id, nombre: 'Persona' };
 const iniciales = (n = '') => n.trim().split(/\s+/).slice(0, 2).map((x) => x[0] || '').join('').toUpperCase() || '?';

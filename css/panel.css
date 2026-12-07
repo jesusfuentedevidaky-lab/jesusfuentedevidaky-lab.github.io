@@ -823,3 +823,5 @@
 .guia-versos b { font-size: 1.1rem; margin-right: .5rem; }
 .guia-versos span { color: var(--gris); font-family: var(--serif); }
 .predica-versos__texto { width: 100%; margin-top: .35rem; font: inherit; font-family: var(--serif); padding: .5rem .7rem; border: 1.5px dashed var(--linea); border-radius: 10px; background: var(--papel); }
+.chip--rango-lider { background: #f2c46b; color: #0f2236; }
+.chip--pastora { background: #8a2f7a; color: #fff; }
