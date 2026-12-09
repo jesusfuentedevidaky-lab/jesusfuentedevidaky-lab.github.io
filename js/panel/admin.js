@@ -2,10 +2,10 @@
 // datos de cada ministerio y catálogo de habilidades.
 import { Papelera } from './seguridad.js';
 import { BandejaPedidos, usePedidosNuevos } from './pedidos.js';
-import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, datosDe, Cargando, ErrorCarga, toast, avisar } from './ui.js';
+import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, datosDe, Cargando, ErrorCarga, toast, avisar, Modal, Selector } from './ui.js';
 import { telefonoWa } from './whatsapp.js';
 import { sb, mensajeError } from '../conexion.js';
-import { nombreDe, rangosDe } from './datos.js';
+import { nombreDe, rangosDe, cargoDeArea } from './datos.js';
 import { Retrato, NombrePersona, PersonaFila } from './retrato.js';
 
 export function Administracion({ d, p, recargar, sub }) {
@@ -73,8 +73,62 @@ function Cuentas({ d, pendientes, recargar }) {
   </div>`;
 }
 
+// Enviar a una persona a un ministerio (y opcionalmente sacarla de los demás).
+export function Reasignar({ d, persona, cerrar, recargar }) {
+  const ministerios = d.ministerios.filter((m) => m.activo !== false).slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const [min, setMin] = useState('');
+  const [area, setArea] = useState('');
+  const [rol, setRol] = useState('servidor');
+  const [mover, setMover] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const actuales = d.integrantes.filter((i) => i.persona_id === persona.id);
+  const areas = d.areas.filter((a) => a.ministerio_id === min).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const nombreMin = (id) => d.ministerios.find((m) => m.id === id)?.nombre || '';
+  const donde = (i) => `${nombreMin(i.ministerio_id)}${i.area_id ? ` · ${d.areas.find((a) => a.id === i.area_id)?.nombre || ''}` : ''}${i.rol === 'lider' ? ` (${i.area_id ? cargoDeArea(d, i.area_id) : 'líder'})` : ''}`;
+  const otros = actuales.filter((i) => i.ministerio_id !== min);
+
+  const guardar = async (e) => {
+    e.preventDefault();
+    if (!min) { toast('Elige el ministerio.', false); return; }
+    if (mover && otros.length && !(await confirmar(`¿Quitar a ${persona.nombre} de ${otros.map(donde).join(', ')}?`, { si: 'Sí, moverla' }))) return;
+    setGuardando(true);
+    try {
+      const igual = actuales.find((i) => i.ministerio_id === min && (i.area_id || '') === area);
+      if (igual) {
+        if (igual.rol !== rol) { const { error } = await sb.from('integrantes').update({ rol }).eq('id', igual.id); if (error) throw error; }
+      } else {
+        const { error } = await sb.from('integrantes').insert({ persona_id: persona.id, ministerio_id: min, area_id: area || null, rol });
+        if (error) throw error;
+      }
+      if (mover && otros.length) {
+        const { error } = await sb.from('integrantes').delete().in('id', otros.map((i) => i.id));
+        if (error) throw error;
+      }
+      toast(igual && igual.rol === rol && !(mover && otros.length) ? `${persona.nombre} ya forma parte de ${nombreMin(min)}.` : `${persona.nombre} ahora forma parte de ${nombreMin(min)}.`);
+      cerrar(); recargar();
+    } catch (err) { toast(mensajeError(err), false); }
+    setGuardando(false);
+  };
+
+  return html`<${Modal} titulo=${`Reasignar a ${persona.nombre}`} cerrar=${cerrar}>
+    <form class="formulario reasignar" onSubmit=${guardar}>
+      <p class="reasignar__ahora"><b>Ahora sirve en:</b> ${actuales.length ? actuales.map(donde).join(' · ') : 'ningún ministerio'}</p>
+      <${Campo} id="ra-min" etiqueta="Enviar al ministerio"><${Selector} id="ra-min" valor=${min} requerido
+        cambiar=${(v) => { setMin(v); setArea(''); }} opciones=${ministerios.map((m) => ({ valor: m.id, texto: m.nombre }))} /><//>
+      ${areas.length > 0 && html`<${Campo} id="ra-area" etiqueta="Área"><${Selector} id="ra-area" valor=${area} vacio="Todo el ministerio (sin área)"
+        cambiar=${setArea} opciones=${areas.map((a) => ({ valor: a.id, texto: a.nombre }))} /><//>`}
+      <${Campo} id="ra-rol" etiqueta="Papel"><${Selector} id="ra-rol" valor=${rol} vacio=${null} cambiar=${setRol}
+        opciones=${[{ valor: 'servidor', texto: 'Servidor' }, { valor: 'lider', texto: area ? cargoDeArea(d, area) : 'Líder del ministerio' }]} /><//>
+      ${actuales.length > 0 && html`<label class="casilla"><input type="checkbox" checked=${mover} onChange=${(e) => setMover(e.target.checked)} />
+        Quitarla de sus otros ministerios (moverla en vez de añadirla)</label>`}
+      <button class="boton boton--principal" type="submit" disabled=${guardando || !min}>${guardando ? 'Guardando…' : mover ? 'Mover al ministerio' : 'Añadir al ministerio'}</button>
+    </form>
+  <//>`;
+}
+
 function Personas({ d, recargar }) {
   const [buscar, setBuscar] = useState('');
+  const [reasignar, setReasignar] = useState(null);
   const tiene = (id, cargo) => d.cargos.some((c) => c.persona_id === id && c.cargo === cargo);
   const cambiarCargo = (id, cargo, dar) => ejecutar(() => dar
     ? sb.from('cargos_generales').insert({ persona_id: id, cargo, asignado_por: d.yo.id })
@@ -101,7 +155,8 @@ function Personas({ d, recargar }) {
       <button class="boton boton--borde-oscuro mini" onClick=${exportar}>Descargar lista (Excel)</button>
     </div>
     <ul class="filas">${lista.map((x) => html`<li class="fila" key=${x.id}>
-      <span class="fila__datos"><span class="fila__nombre"><${PersonaFila} d=${d} id=${x.id} /></span>
+      <span class="fila__datos"><span class="fila__nombre"><${PersonaFila} d=${d} id=${x.id} />
+        <button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setReasignar(x)}>Reasignar</button></span>
         <span class="fila__detalle">${x.correo}${x.telefono ? ` · ${x.telefono}` : ''}</span>
         <span class="fila__detalle">${dondeSirve(x.id).join(' · ') || 'Sin ministerio'}</span></span>
       <span class="fila__acciones">
@@ -113,6 +168,7 @@ function Personas({ d, recargar }) {
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'predicador')} onChange=${(e) => cambiarCargo(x.id, 'predicador', e.target.checked)} /> Predicador</label>
         ${x.id !== d.yo.id && !tiene(x.id, 'admin') && html`<button class="enlace enlace--peligro" type="button" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar cuenta</button>`}
       </span></li>`)}</ul>
+    ${reasignar && html`<${Reasignar} d=${d} persona=${reasignar} cerrar=${() => setReasignar(null)} recargar=${recargar} />`}
   </div>`;
 }
 
