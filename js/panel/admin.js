@@ -73,6 +73,9 @@ function Cuentas({ d, pendientes, recargar }) {
   </div>`;
 }
 
+// «DIRECTOR» → «Director» (solo para mostrar; lo guardado no cambia).
+const suave = (t = '') => (t && t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t);
+
 // Enviar a una persona a un ministerio (y opcionalmente sacarla de los demás).
 export function Reasignar({ d, persona, cerrar, recargar }) {
   const ministerios = d.ministerios.filter((m) => m.activo !== false).slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -84,7 +87,7 @@ export function Reasignar({ d, persona, cerrar, recargar }) {
   const actuales = d.integrantes.filter((i) => i.persona_id === persona.id);
   const areas = d.areas.filter((a) => a.ministerio_id === min).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   const nombreMin = (id) => d.ministerios.find((m) => m.id === id)?.nombre || '';
-  const donde = (i) => `${nombreMin(i.ministerio_id)}${i.area_id ? ` · ${d.areas.find((a) => a.id === i.area_id)?.nombre || ''}` : ''}${i.rol === 'lider' ? ` (${i.area_id ? cargoDeArea(d, i.area_id) : 'líder'})` : ''}`;
+  const donde = (i) => `${nombreMin(i.ministerio_id)}${i.area_id ? ` · ${d.areas.find((a) => a.id === i.area_id)?.nombre || ''}` : ''}${i.rol !== 'lider' ? '' : i.area_id ? ` (líder de área${d.areas.find((x) => x.id === i.area_id)?.cargo ? `: ${suave(cargoDeArea(d, i.area_id))}` : ''})` : ' (líder)'}`;
   const otros = actuales.filter((i) => i.ministerio_id !== min);
 
   const guardar = async (e) => {
@@ -139,7 +142,8 @@ function Personas({ d, recargar }) {
   const dondeSirve = (id) => d.integrantes.filter((i) => i.persona_id === id).map((i) => {
     const m = d.ministerios.find((x) => x.id === i.ministerio_id)?.nombre;
     const a = d.areas.find((x) => x.id === i.area_id)?.nombre;
-    return `${m}${a ? ` · ${a}` : ''}${i.rol === 'lider' ? ' (líder)' : ''}`;
+    const cargo = d.areas.find((x) => x.id === i.area_id)?.cargo;
+    return `${m}${a ? ` · ${a}` : ''}${i.rol !== 'lider' ? '' : a ? ` (líder de área${cargo ? `: ${suave(cargo)}` : ''})` : ' (líder)'}`;
   });
   const exportar = () => {
     const filas = [['Nombre', 'Correo', 'Teléfono', 'Cargos', 'Ministerios'],
