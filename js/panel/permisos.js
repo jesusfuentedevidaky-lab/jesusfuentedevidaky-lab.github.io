@@ -17,6 +17,7 @@ const PERMISOS = [
   { id: 'avisos', texto: 'Avisos', ayuda: 'Publicar avisos del ministerio.', si: (ids) => ids.includes('avisos') },
   { id: 'chat', texto: 'Grupos de chat', ayuda: 'Crear grupos, elegir quién está y moderar mensajes.', si: (ids) => ids.includes('chat') },
   { id: 'tesoreria', texto: 'Registrar dinero', ayuda: 'Anotar entradas, salidas, depósitos y cuadres (borrar sigue siendo del líder).', si: (ids, m) => m.clave === 'tesoreria' },
+  { id: 'registro', texto: 'Registro de miembros', ayuda: 'Ver y editar el registro de miembros y sus cifras.', si: (ids, m) => m.clave === 'estadistica' },
 ];
 
 export function Permisos({ d, p, m, recargar, ids = [] }) {

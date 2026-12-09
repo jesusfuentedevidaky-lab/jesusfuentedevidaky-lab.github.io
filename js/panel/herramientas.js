@@ -22,6 +22,7 @@ import { Constancias } from './tesoreria/constancias.js';
 import { Historial } from './tesoreria/historial.js';
 import { Permisos } from './permisos.js';
 import { Ajustes } from './tesoreria/ajustes.js';
+import { Registro, Cifras, AsistenciaCultos } from './estadistica.js';
 
 const miembro = (p, m) => p.veTodo || p.pertenece(m.id);
 // Herramientas del ministerio: las ven el admin, los pastores y el líder del ministerio; los demás,
@@ -62,6 +63,15 @@ export const HERRAMIENTAS = {
       { id: 'historial', texto: 'Historial', ver: (p) => p.veTesoreria, vista: (x) => html`<${Historial} ...${x} />` },
       { id: 'ajustes', texto: 'Ajustes', ver: (p) => p.veTesoreria, vista: (x) => html`<${Ajustes} ...${x} />` },
       inventario('Inventario'),
+    ],
+    comunes: ['equipo', 'chat', 'avisos', 'permisos', 'pedidos'],
+  },
+  estadistica: {
+    lema: 'Pero hágase todo decentemente y con orden. — 1 Corintios 14:40',
+    pestanas: [
+      { id: 'registro', texto: 'Registro de miembros', ver: accede('registro'), vista: (x) => html`<${Registro} ...${x} />` },
+      { id: 'asistencia', texto: 'Asistencia por culto', ver: (p, m) => accede('registro')(p, m) || accede('asistencia')(p, m), vista: (x) => html`<${AsistenciaCultos} ...${x} />` },
+      { id: 'cifras', texto: 'Cifras', ver: accede('registro'), vista: (x) => html`<${Cifras} ...${x} />` },
     ],
     comunes: ['equipo', 'chat', 'avisos', 'permisos', 'pedidos'],
   },

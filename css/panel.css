@@ -825,3 +825,39 @@
 .predica-versos__texto { width: 100%; margin-top: .35rem; font: inherit; font-family: var(--serif); padding: .5rem .7rem; border: 1.5px dashed var(--linea); border-radius: 10px; background: var(--papel); }
 .chip--rango-lider { background: #f2c46b; color: #0f2236; }
 .chip--pastora { background: #8a2f7a; color: #fff; }
+
+/* ---------- Estadística ---------- */
+.registro { display: grid; gap: 1rem; }
+.registro__barra { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.registro__barra .buscador { flex: 1 1 14rem; }
+.registro__barra select { font: inherit; padding: .5rem .7rem; border: 1.5px solid var(--linea); border-radius: 10px; background: #fff; }
+.registro__fila { justify-content: space-between; }
+.registro__datos { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; color: var(--gris); font-size: .92rem; margin-left: auto; }
+.ficha-registro { border: 0; box-shadow: none; padding: 0; }
+.ficha-registro__acciones { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+.cifras-iglesia { display: grid; gap: 1.25rem; }
+.cifras-iglesia__tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; margin: 0; }
+.cifras-iglesia__tarjetas > div { background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 1.1rem 1.25rem; box-shadow: var(--sombra); display: grid; gap: .2rem; }
+.cifras-iglesia__tarjetas dt { color: var(--gris); font-size: .9rem; }
+.cifras-iglesia__tarjetas dd { margin: 0; font: 600 2.2rem/1.1 var(--serif); color: var(--fuente); }
+.cifras-iglesia__tarjetas small { color: var(--gris); font-size: .8rem; }
+.barras { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.barras li { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 2.5rem; gap: .75rem; align-items: center; font-size: .93rem; }
+.barras__pista { height: .7rem; border-radius: 999px; background: #edf1f6; overflow: hidden; }
+.barras__barra { display: block; height: 100%; border-radius: 999px; background: var(--fuente); min-width: 2px; }
+.barras__num { text-align: right; }
+@media (max-width: 520px) { .barras li { grid-template-columns: 1fr 2.5rem; } .barras__pista { grid-column: 1 / -1; grid-row: 2; } }
+.asistencia-cultos { display: grid; gap: 1.25rem; }
+.asistencia-cultos .formulario h2 { font-size: 1.3rem; }
+.asistencia-cultos__guardar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+.asistencia-cultos__total { margin: 0; font-size: 1.1rem; }
+.asistencia-cultos__total b { font: 600 1.6rem var(--serif); color: var(--fuente); }
+.asistencia-cultos__cab { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; margin-bottom: .75rem; }
+.asistencia-cultos__cab > span { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.asistencia-cultos__cab input[type="month"] { font: inherit; padding: .45rem .6rem; border: 1.5px solid var(--linea); border-radius: 10px; }
+.asistencia-cultos__tabla td, .asistencia-cultos__tabla th { white-space: nowrap; }
+.asistencia-cultos__tabla tfoot th, .asistencia-cultos__tabla tfoot td { border-top: 2px solid var(--linea); font-weight: 600; }
+.asistencia-cultos__acciones { display: flex; gap: .75rem; }
+.tabla-envoltura { overflow-x: auto; }
+.asistencia-cultos__cab h2, .asistencia-cultos .formulario h2 { font-size: 1.3rem; margin: 0; }
+.asistencia-cultos .fila-campos > .campo:has(input[type="number"]) { flex: 1 1 6.5rem; }
