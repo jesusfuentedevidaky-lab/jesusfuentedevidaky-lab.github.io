@@ -23,6 +23,7 @@ import { Historial } from './tesoreria/historial.js';
 import { Permisos } from './permisos.js';
 import { Ajustes } from './tesoreria/ajustes.js';
 import { Registro, Cifras, AsistenciaCultos } from './estadistica.js';
+import { TarjetaQR } from './tarjeta-qr.js';
 
 const miembro = (p, m) => p.veTodo || p.pertenece(m.id);
 // Herramientas del ministerio: las ven el admin, los pastores y el líder del ministerio; los demás,
@@ -174,6 +175,7 @@ export const HERRAMIENTAS = {
   bienvenida: {
     lema: 'Recibíos los unos a los otros, como también Cristo nos recibió. — Romanos 15:7',
     pestanas: [
+      { id: 'tarjeta', texto: 'Tarjeta (QR)', ver: miembro, vista: () => html`<${TarjetaQR} />` },
       { id: 'visitas', texto: 'Visitas planeadas', ver: miembro, vista: (x) => html`<${Solicitudes} ...${x} tipo="visita" seguimientoEn=${x.m.id} />` },
       seguimiento('Visitantes', { nuevo: 'Agregar visitante', origen: 'visita',
         vacio: 'Anota a cada persona que nos visita por primera vez para darle la bienvenida y acompañarla.' }),

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://aowqdjcvslenrlccmksg.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¡Bienvenido! · Jesús Fuente de Vida</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f2236">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="img/icono-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/bienvenida.css">
+</head>
+<body class="tarjeta-pagina">
+  <main class="tarjeta">
+    <header class="tarjeta__cabeza">
+      <img class="tarjeta__logo" src="img/logo.webp" alt="Jesús Fuente de Vida" width="96" height="96">
+      <h1 class="tarjeta__titulo">¡Bienvenido!</h1>
+      <p class="tarjeta__corazon" aria-hidden="true">♥</p>
+      <p class="tarjeta__lema">Nos alegra que estés aquí</p>
+      <p class="tarjeta__texto">Esta es tu casa. Somos una familia que cree en el amor de Dios y en el poder de Su Palabra.</p>
+    </header>
+
+    <form id="tarjeta" class="tarjeta__form" novalidate>
+      <h2>¡Nos encantaría conocerte más!</h2>
+      <div class="campo"><label for="tb-nombre">Nombre</label><input id="tb-nombre" name="nombre" autocomplete="name" required maxlength="120"></div>
+      <div class="campo"><label for="tb-tel">Teléfono</label><input id="tb-tel" name="telefono" type="tel" autocomplete="tel" maxlength="30" inputmode="tel"></div>
+      <div class="fila-campos">
+        <div class="campo"><label for="tb-fecha">Fecha</label><input id="tb-fecha" name="fecha" type="date"></div>
+        <div class="campo campo--corto"><label for="tb-edad">Edad</label><input id="tb-edad" name="edad" type="number" min="0" max="120" inputmode="numeric"></div>
+      </div>
+
+      <fieldset class="tarjeta__grupo">
+        <legend>¿Cómo supiste de nosotros?</legend>
+        <label class="opcion"><input type="radio" name="como_supo" value="redes"> Redes sociales</label>
+        <label class="opcion"><input type="radio" name="como_supo" value="amigo"> Amigo o familia</label>
+        <div class="campo" id="tb-quien-campo" hidden><label for="tb-quien">Nombre de quien te invitó</label><input id="tb-quien" name="invitado_por" maxlength="120"></div>
+      </fieldset>
+
+      <fieldset class="tarjeta__grupo">
+        <legend>Marca lo que te identifica</legend>
+        <label class="opcion"><input type="radio" name="situacion" value="primera_vez"> Primera vez en una iglesia</label>
+        <label class="opcion"><input type="radio" name="situacion" value="cristiano"> Soy cristiano</label>
+        <label class="opcion"><input type="radio" name="situacion" value="alejado"> Fui cristiano, llevo tiempo sin asistir</label>
+      </fieldset>
+
+      <p class="mensaje" id="tb-aviso" role="status" hidden></p>
+      <button class="boton boton--principal tarjeta__enviar" type="submit">Enviar</button>
+    </form>
+
+    <section class="tarjeta__gracias" id="tb-gracias" hidden tabindex="-1">
+      <p class="tarjeta__titulo tarjeta__titulo--chico">¡Gracias por visitarnos!</p>
+      <p class="tarjeta__corazon" aria-hidden="true">♥</p>
+      <p class="tarjeta__lema">Dios te bendiga</p>
+      <p class="tarjeta__texto">Ya recibimos tus datos. Alguien de nuestro equipo de Bienvenida se pondrá en contacto contigo.</p>
+    </section>
+  </main>
+
+  <script src="vendor/supabase.js" defer></script>
+  <script src="js/bienvenida.js" type="module"></script>
+</body>
+</html>

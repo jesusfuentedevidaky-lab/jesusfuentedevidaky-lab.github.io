@@ -865,3 +865,19 @@
 .aviso-revision b { font-size: 1.1rem; }
 .aviso-revision:hover { border-color: #d9b45a; }
 .chip--revision { background: #fff1cf; color: #7a4d00; }
+
+/* ---------- Bienvenida: tarjeta con QR ---------- */
+.tarjeta-qr { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+.tarjeta-qr__boton { display: grid; justify-items: center; gap: .5rem; background: #fff; border: 1px solid var(--linea); border-radius: 16px; padding: 1rem; cursor: pointer; font: inherit; color: var(--gris); box-shadow: var(--sombra); }
+.tarjeta-qr__boton img { width: 220px; height: 220px; }
+.tarjeta-qr__boton:hover { border-color: var(--fuente); }
+.tarjeta-qr__texto { flex: 1 1 16rem; display: grid; gap: .6rem; }
+.tarjeta-qr__texto h2 { margin: 0; font-size: 1.4rem; }
+.qr-grande { border: 0; padding: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: #fff; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; }
+.qr-grande::backdrop { background: #fff; }
+.qr-grande img { width: min(86vw, 78vh); height: auto; aspect-ratio: 1; }
+.qr-grande__titulo { margin: 0; font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", "Apple Chancery", cursive; font-size: clamp(2.4rem, 8vw, 3.4rem); color: #1a3a8f; }
+.qr-grande__ayuda { margin: 0; font-size: 1.2rem; color: var(--tinta); }
+.datos-tarjeta { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem 1rem; margin: 0 0 .5rem; padding: .9rem 1rem; background: #f3f6fc; border-radius: 12px; }
+.datos-tarjeta dt { font-size: .8rem; color: var(--gris); }
+.datos-tarjeta dd { margin: 0; font-weight: 600; }

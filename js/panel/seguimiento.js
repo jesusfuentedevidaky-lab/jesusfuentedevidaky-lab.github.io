@@ -7,6 +7,7 @@ import { nombreDe } from './datos.js';
 
 export const ESTADOS_SEG = { nuevo: 'Nuevo', contactado: 'Contactado', en_seguimiento: 'En seguimiento', integrado: 'Ya se congrega', no_desea: 'No desea contacto' };
 const ORIGENES = { visita: 'Visitó la iglesia', evangelismo: 'Evangelismo', culto: 'Llegó a un culto', invitado: 'Lo invitó alguien', en_linea: 'Por internet', otro: 'Otro' };
+const SITUACION = { primera_vez: 'Primera vez en una iglesia', cristiano: 'Es cristiano', alejado: 'Fue cristiano, lleva tiempo sin asistir' };
 const DECISIONES = { ninguna: 'Sin decisión todavía', acepto_a_cristo: 'Aceptó a Cristo', reconcilio: 'Se reconcilió con Dios', quiere_bautizarse: 'Quiere bautizarse', bautizado: 'Bautizado' };
 const MEDIOS = { llamada: 'Llamada', mensaje: 'Mensaje', visita: 'Visita', en_la_iglesia: 'En la iglesia', otro: 'Otro' };
 
@@ -47,7 +48,8 @@ export function Seguimiento({ d, p, m, textos = {} }) {
     <ul class="filas">${lista.map((s) => html`<li class="fila" key=${s.id}>
       <button class="fila__abrir" onClick=${() => setAbierto(s)}>
         <span class="fila__datos"><span class="fila__nombre">${s.nombre}</span>
-          <span class="fila__detalle">${ORIGENES[s.origen]}${s.asignado_a ? ` · acompaña ${nombreDe(d, s.asignado_a)}` : ' · sin asignar'}${s.zona ? ` · ${s.zona}` : ''}</span></span>
+          <span class="fila__detalle">${ORIGENES[s.origen]}${s.asignado_a ? ` · acompaña ${nombreDe(d, s.asignado_a)}` : ' · sin asignar'}${s.zona ? ` · ${s.zona}` : ''}${s.edad != null ? ` · ${s.edad} años` : ''}${s.situacion ? ` · ${SITUACION[s.situacion]}` : ''}</span></span>
+        ${s.por_tarjeta && html`<span class="chip">Tarjeta</span>`}
         ${s.decision !== 'ninguna' && html`<span class="chip chip--lider">${DECISIONES[s.decision]}</span>`}
         ${s.proximo_contacto && !['integrado', 'no_desea'].includes(s.estado) && html`<span class=${`chip ${s.proximo_contacto <= hoy ? 'chip--pendiente' : ''}`}>
           ${s.proximo_contacto <= hoy ? 'Contactar ya' : `Contactar ${fmt.diaCorto.format(new Date(`${s.proximo_contacto}T12:00`))}`}</span>`}
@@ -81,6 +83,12 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
   };
   return html`<${Modal} titulo=${nuevo ? 'Agregar persona' : s.nombre} cerrar=${cerrar}>
     <form class="formulario formulario--plano" onSubmit=${guardar}>
+      ${s.por_tarjeta && html`<dl class="datos-tarjeta">
+        <div><dt>Visitó</dt><dd>${s.fecha_visita ? new Date(`${s.fecha_visita}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}</dd></div>
+        <div><dt>Edad</dt><dd>${s.edad ?? '—'}</dd></div>
+        <div><dt>Supo de nosotros</dt><dd>${s.como_supo === 'redes' ? 'Redes sociales' : s.como_supo === 'amigo' ? `Amigo o familia${s.invitado_por ? `: ${s.invitado_por}` : ''}` : '—'}</dd></div>
+        <div><dt>Se identifica</dt><dd>${SITUACION[s.situacion] || '—'}</dd></div>
+      </dl>`}
       <${Campo} id="sg-nombre" etiqueta="Nombre"><input id="sg-nombre" required maxlength="120" value=${f.nombre} onInput=${set('nombre')} /><//>
       <div class="fila-campos">
         <${Campo} id="sg-tel" etiqueta="Teléfono"><input id="sg-tel" type="tel" maxlength="30" value=${f.telefono} onInput=${set('telefono')} /><//>

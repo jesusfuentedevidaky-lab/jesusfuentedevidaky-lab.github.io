@@ -1,0 +1,20 @@
+/* Tarjeta de bienvenida (bienvenida.html): igual que la tarjeta impresa, azul sobre blanco. */
+.tarjeta-pagina { background: linear-gradient(180deg, #eef3fb 0%, var(--papel) 60%); min-height: 100vh; padding: 1.25rem .9rem 3rem; }
+.tarjeta { max-width: 34rem; margin: 0 auto; background: #fff; border-radius: 20px; box-shadow: var(--sombra-alta); padding: 1.75rem clamp(1.1rem, 5vw, 2.25rem) 2rem; color: #1a3a8f; }
+.tarjeta__cabeza { text-align: center; display: grid; justify-items: center; gap: .35rem; padding-bottom: 1.25rem; border-bottom: 2px solid #1a3a8f; }
+.tarjeta__logo { width: 96px; height: 96px; border-radius: 50%; box-shadow: 0 4px 14px rgba(15, 34, 54, .25); }
+.tarjeta__titulo { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", "Apple Chancery", cursive; font-weight: 400; font-size: clamp(2.8rem, 12vw, 3.6rem); line-height: 1.05; color: #1a3a8f; margin: .4rem 0 0; letter-spacing: 0; }
+.tarjeta__titulo--chico { font-size: clamp(2rem, 9vw, 2.6rem); }
+.tarjeta__corazon { margin: 0; font-size: 1.4rem; line-height: 1; color: #1a3a8f; }
+.tarjeta__lema { margin: 0; font: 400 1.45rem/1.25 var(--serif); color: #1a3a8f; }
+.tarjeta__texto { margin: 0; max-width: 24rem; font: 400 1.05rem/1.5 var(--serif); color: #2a3f7a; }
+.tarjeta__form { display: grid; gap: 1rem; padding-top: 1.25rem; }
+.tarjeta__form h2 { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", "Apple Chancery", cursive; font-weight: 400; font-size: 1.7rem; text-align: center; color: #1a3a8f; }
+.tarjeta__form .campo label { color: #1a3a8f; }
+.tarjeta__form .campo input { background: #f6f8fd; }
+.tarjeta__grupo { border: 1px solid #d7deef; border-radius: 14px; padding: .9rem 1rem 1rem; margin: 0; display: grid; gap: .55rem; }
+.tarjeta__grupo legend { font: 600 1.05rem var(--serif); color: #1a3a8f; padding: 0 .35rem; }
+.opcion { display: flex; gap: .7rem; align-items: center; font-size: 1.05rem; color: #24365f; cursor: pointer; min-height: 44px; }
+.opcion input { width: 1.3rem; height: 1.3rem; accent-color: #1a3a8f; flex: none; }
+.tarjeta__enviar { width: 100%; font-size: 1.1rem; min-height: 52px; background: #1a3a8f; }
+.tarjeta__gracias { text-align: center; display: grid; justify-items: center; gap: .5rem; padding-top: 1.5rem; outline: none; }
