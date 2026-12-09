@@ -4,7 +4,7 @@ import { html, useState, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Camp
 import { sb, mensajeError } from '../conexion.js';
 import { PersonaFila } from './retrato.js';
 
-const ESTADOS = [['activo', 'Activo'], ['visitante', 'Visitante'], ['inactivo', 'Inactivo'], ['trasladado', 'Trasladado'], ['fallecido', 'Fallecido']];
+const ESTADOS = [['activo', 'Activo'], ['inactivo', 'Inactivo'], ['trasladado', 'Trasladado'], ['fallecido', 'Fallecido']];
 const CIVIL = [['soltero', 'Soltero/a'], ['casado', 'Casado/a'], ['union_libre', 'Unión libre'], ['divorciado', 'Divorciado/a'], ['viudo', 'Viudo/a']];
 const texto = (lista, v) => lista.find((x) => x[0] === v)?.[1] || '';
 const edad = (f) => {
