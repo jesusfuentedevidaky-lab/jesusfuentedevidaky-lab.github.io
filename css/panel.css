@@ -861,3 +861,7 @@
 .tabla-envoltura { overflow-x: auto; }
 .asistencia-cultos__cab h2, .asistencia-cultos .formulario h2 { font-size: 1.3rem; margin: 0; }
 .asistencia-cultos .fila-campos > .campo:has(input[type="number"]) { flex: 1 1 6.5rem; }
+.aviso-revision { display: block; width: 100%; text-align: left; font: inherit; cursor: pointer; padding: .8rem 1rem; border-radius: 12px; border: 1px solid #ecd59a; background: #fff7e3; color: #6e4500; }
+.aviso-revision b { font-size: 1.1rem; }
+.aviso-revision:hover { border-color: #d9b45a; }
+.chip--revision { background: #fff1cf; color: #7a4d00; }

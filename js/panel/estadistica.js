@@ -4,7 +4,7 @@ import { html, useState, useConsulta, datosDe, Cargando, ErrorCarga, Modal, Camp
 import { sb, mensajeError } from '../conexion.js';
 import { PersonaFila } from './retrato.js';
 
-const ESTADOS = [['activo', 'Activo'], ['inactivo', 'Inactivo'], ['trasladado', 'Trasladado'], ['fallecido', 'Fallecido']];
+const ESTADOS = [['activo', 'Activo'], ['revision', 'En revisión'], ['inactivo', 'Inactivo'], ['trasladado', 'Trasladado'], ['fallecido', 'Fallecido']];
 const CIVIL = [['soltero', 'Soltero/a'], ['casado', 'Casado/a'], ['union_libre', 'Unión libre'], ['divorciado', 'Divorciado/a'], ['viudo', 'Viudo/a']];
 const texto = (lista, v) => lista.find((x) => x[0] === v)?.[1] || '';
 const edad = (f) => {
@@ -68,6 +68,8 @@ export function Registro({ d }) {
       <button class="boton boton--borde-oscuro mini" type="button" disabled=${trayendo} onClick=${traer}>${trayendo ? 'Trayendo…' : 'Traer miembros con cuenta'}</button>
       <button class="boton boton--borde-oscuro mini" type="button" disabled=${!lista.length} onClick=${descargar}>Descargar lista (Excel)</button>
     </div>
+    ${datos.some((r) => r.estado === 'revision') && filtro !== 'revision' && html`<button type="button" class="aviso-revision" onClick=${() => setFiltro('revision')}>
+      <b>${datos.filter((r) => r.estado === 'revision').length}</b> personas en revisión. Ver y revisar</button>`}
     ${!datos.length ? html`<p class="ayuda">El registro está vacío. Añade personas o trae a los miembros que ya tienen cuenta.</p>`
       : !lista.length ? html`<p class="ayuda">Nadie coincide con la búsqueda.</p>`
       : html`<ul class="filas">${lista.map((r) => html`<li class="fila registro__fila" key=${r.id}>
@@ -76,7 +78,7 @@ export function Registro({ d }) {
             ${edad(r.fecha_nacimiento) !== null && html`<span>${edad(r.fecha_nacimiento)} años</span>`}
             ${r.familia && html`<span>${r.familia}</span>`}
             ${r.bautizado && html`<span class="chip mini">Bautizado</span>`}
-            ${r.estado !== 'activo' && html`<span class="chip mini">${texto(ESTADOS, r.estado)}</span>`}
+            ${r.estado !== 'activo' && html`<span class=${`chip mini${r.estado === 'revision' ? ' chip--revision' : ''}`}>${texto(ESTADOS, r.estado)}</span>`}
           </span>
           <button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setFicha(r)}>Ver ficha</button>
         </li>`)}</ul>`}
