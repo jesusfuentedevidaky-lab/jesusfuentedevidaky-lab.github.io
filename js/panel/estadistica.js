@@ -173,7 +173,7 @@ export function AsistenciaCultos() {
     return datosDe(await sb.from('asistencia_cultos').select('*').gte('fecha', `${mes}-01`).lte('fecha', `${mes}-${String(fin).padStart(2, '0')}`)
       .order('fecha', { ascending: false }).order('culto'));
   }, [mes]);
-  const vacio = () => { const f = hoyISO(); return { fecha: f, culto: cultoDe(f), adultos: '', ninos: '', visitantes: '', notas: '' }; };
+  const vacio = () => { const f = hoyISO(); return { fecha: f, culto: cultoDe(f), adultos: '', ninos: '', notas: '' }; };
   const [f, setF] = useState(vacio);
   const [guardando, setGuardando] = useState(false);
   const poner = (k, v) => setF((x) => ({ ...x, [k]: v }));
@@ -184,7 +184,7 @@ export function AsistenciaCultos() {
     if (!f.culto.trim()) { toast('Escribe el nombre del culto.', false); return; }
     if (!total) { toast('Escribe cuántos adultos y cuántos niños asistieron.', false); return; }
     setGuardando(true);
-    const fila = { fecha: f.fecha, culto: f.culto.trim(), adultos: num(f.adultos), ninos: num(f.ninos), visitantes: num(f.visitantes), notas: f.notas.trim() || null };
+    const fila = { fecha: f.fecha, culto: f.culto.trim(), adultos: num(f.adultos), ninos: num(f.ninos), notas: f.notas.trim() || null };
     const { error: err } = await sb.from('asistencia_cultos').upsert(fila, { onConflict: 'fecha,culto' });
     setGuardando(false);
     if (err) { toast(mensajeError(err), false); return; }
@@ -192,7 +192,7 @@ export function AsistenciaCultos() {
     setF(vacio());
     if (f.fecha.slice(0, 7) !== mes) setMes(f.fecha.slice(0, 7)); else recargar();
   };
-  const editar = (r) => { setF({ fecha: r.fecha, culto: r.culto, adultos: String(r.adultos), ninos: String(r.ninos), visitantes: String(r.visitantes || ''), notas: r.notas || '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const editar = (r) => { setF({ fecha: r.fecha, culto: r.culto, adultos: String(r.adultos), ninos: String(r.ninos), notas: r.notas || '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const borrar = async (r) => {
     if (!(await confirmar(`¿Borrar la asistencia del ${diaCorto(r.fecha)} (${r.culto})?`, { si: 'Borrar asistencia' }))) return;
     const { error: err } = await sb.from('asistencia_cultos').delete().eq('id', r.id);
@@ -204,10 +204,10 @@ export function AsistenciaCultos() {
   const prom = (k) => lista.length ? Math.round(suma(k) / lista.length) : 0;
   const nombreMes = new Date(`${mes}-15T12:00`).toLocaleDateString('es', { month: 'long', year: 'numeric' });
   const descargar = () => {
-    const filas = [['Fecha', 'Culto', 'Adultos', 'Niños', 'Total', 'Visitantes', 'Notas'],
-      ...lista.slice().reverse().map((r) => [r.fecha, r.culto, r.adultos, r.ninos, r.adultos + r.ninos, r.visitantes, r.notas]),
-      ['', 'Total del mes', suma('adultos'), suma('ninos'), suma('total'), suma('visitantes'), ''],
-      ['', 'Promedio por culto', prom('adultos'), prom('ninos'), prom('total'), prom('visitantes'), '']];
+    const filas = [['Fecha', 'Culto', 'Adultos', 'Niños', 'Total', 'Notas'],
+      ...lista.slice().reverse().map((r) => [r.fecha, r.culto, r.adultos, r.ninos, r.adultos + r.ninos, r.notas]),
+      ['', 'Total del mes', suma('adultos'), suma('ninos'), suma('total'), ''],
+      ['', 'Promedio por culto', prom('adultos'), prom('ninos'), prom('total'), '']];
     const csv = filas.map((x) => x.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -226,7 +226,6 @@ export function AsistenciaCultos() {
       <div class="fila-campos">
         <${Campo} id="ac-adultos" etiqueta="Adultos"><input id="ac-adultos" type="number" min="0" inputmode="numeric" value=${f.adultos} onInput=${(e) => poner('adultos', e.target.value)} /><//>
         <${Campo} id="ac-ninos" etiqueta="Niños"><input id="ac-ninos" type="number" min="0" inputmode="numeric" value=${f.ninos} onInput=${(e) => poner('ninos', e.target.value)} /><//>
-        <${Campo} id="ac-visit" etiqueta="Visitantes (de ese total)"><input id="ac-visit" type="number" min="0" inputmode="numeric" value=${f.visitantes} onInput=${(e) => poner('visitantes', e.target.value)} /><//>
       </div>
       <${Campo} id="ac-notas" etiqueta="Notas"><input id="ac-notas" maxlength="500" value=${f.notas} onInput=${(e) => poner('notas', e.target.value)} /><//>
       <div class="asistencia-cultos__guardar">
@@ -245,15 +244,15 @@ export function AsistenciaCultos() {
       ${cargando ? html`<${Cargando} />` : error ? html`<${ErrorCarga} error=${error} reintentar=${recargar} />`
         : !lista.length ? html`<p class="ayuda">No hay asistencia anotada en este mes.</p>`
         : html`<div class="tabla-envoltura"><table class="tabla asistencia-cultos__tabla">
-            <thead><tr><th>Fecha</th><th>Culto</th><th>Adultos</th><th>Niños</th><th>Total</th><th>Visitantes</th><th><span class="solo-lectores">Acciones</span></th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Culto</th><th>Adultos</th><th>Niños</th><th>Total</th><th><span class="solo-lectores">Acciones</span></th></tr></thead>
             <tbody>${lista.map((r) => html`<tr key=${r.id}>
               <td>${diaCorto(r.fecha)}</td><td>${r.culto}${r.notas && html`<br /><small>${r.notas}</small>`}</td>
-              <td>${r.adultos}</td><td>${r.ninos}</td><td><b>${r.adultos + r.ninos}</b></td><td>${r.visitantes || 0}</td>
+              <td>${r.adultos}</td><td>${r.ninos}</td><td><b>${r.adultos + r.ninos}</b></td>
               <td class="asistencia-cultos__acciones"><button class="enlace" type="button" onClick=${() => editar(r)}>Editar</button>
                 <button class="enlace enlace--peligro" type="button" onClick=${() => borrar(r)}>Borrar</button></td></tr>`)}</tbody>
             <tfoot>
-              <tr><th colspan="2">Total del mes (${lista.length} cultos)</th><td>${suma('adultos')}</td><td>${suma('ninos')}</td><td><b>${suma('total')}</b></td><td>${suma('visitantes')}</td><td></td></tr>
-              <tr><th colspan="2">Promedio por culto</th><td>${prom('adultos')}</td><td>${prom('ninos')}</td><td><b>${prom('total')}</b></td><td>${prom('visitantes')}</td><td></td></tr>
+              <tr><th colspan="2">Total del mes (${lista.length} cultos)</th><td>${suma('adultos')}</td><td>${suma('ninos')}</td><td><b>${suma('total')}</b></td><td></td></tr>
+              <tr><th colspan="2">Promedio por culto</th><td>${prom('adultos')}</td><td>${prom('ninos')}</td><td><b>${prom('total')}</b></td><td></td></tr>
             </tfoot></table></div>`}
     </section>
   </div>`;
