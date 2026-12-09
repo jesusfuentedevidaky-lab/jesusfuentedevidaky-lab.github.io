@@ -5,6 +5,7 @@ import { Retrato, Rangos, rangosVisibles, PersonaFila, subirFotoPerfil, quitarFo
 import { nombreDe } from './datos.js';
 import { telefonoWa } from './whatsapp.js';
 import { NotificacionesDispositivo } from './notificaciones.js';
+import { MisDatosEstadistica } from './estadistica.js';
 
 export function Perfil({ d, recargar }) {
   const [f, setF] = useState({ nombre: d.yo.nombre, telefono: d.yo.telefono || '', fecha_nacimiento: d.yo.fecha_nacimiento || '',
@@ -73,6 +74,7 @@ export function Perfil({ d, recargar }) {
           <div class="acciones-form"><button class="boton boton--principal" type="submit">Guardar</button></div>
         </form>
       </div>
+      ${d.yo.estado === 'aprobado' && !d.cargos.some((c) => c.persona_id === d.yo.id && c.cargo === 'admin') && html`<${MisDatosEstadistica} />`}
       <div class="bloque">
         <h2>Cambiar contraseña</h2>
         <form class="formulario formulario--plano" onSubmit=${cambiarClave}>

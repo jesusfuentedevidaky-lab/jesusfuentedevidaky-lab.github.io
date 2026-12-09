@@ -299,3 +299,47 @@ export function Cifras({ d }) {
     </section>
   </div>`;
 }
+
+// ---------- Mi perfil: mis datos para Estadística ----------
+export function MisDatosEstadistica() {
+  const { datos, error, cargando, recargar } = useConsulta(async () => datosDe(await sb.rpc('mi_registro')), []);
+  const [f, setF] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  if (cargando) return html`<div class="bloque"><${Cargando} /></div>`;
+  if (error) return html`<div class="bloque"><${ErrorCarga} error=${error} reintentar=${recargar} /></div>`;
+  const base = { sexo: '', estado_civil: '', familia: '', fecha_conversion: '', bautizado: false, fecha_bautismo: '', miembro_desde: '' };
+  const v = f || Object.fromEntries(Object.keys(base).map((k) => [k, datos?.[k] ?? base[k]]));
+  const poner = (k, x) => setF((y) => ({ ...(y || v), [k]: x }));
+  const guardar = async (e) => {
+    e.preventDefault();
+    setGuardando(true);
+    const { error: err } = await sb.rpc('guardar_mi_registro', {
+      sexo: v.sexo || '', estado_civil: v.estado_civil || '', familia: v.familia || '',
+      fecha_conversion: v.fecha_conversion || null, bautizado: !!v.bautizado,
+      fecha_bautismo: v.bautizado ? v.fecha_bautismo || null : null, miembro_desde: v.miembro_desde || null });
+    setGuardando(false);
+    if (err) { toast(mensajeError(err), false); return; }
+    toast('Datos guardados.'); setF(null); recargar();
+  };
+  return html`<div class="bloque">
+    <h2>Mis datos para Estadística</h2>
+    <form class="formulario formulario--plano" onSubmit=${guardar}>
+      <div class="fila-campos">
+        <${Campo} id="me-sexo" etiqueta="Sexo"><${Selector} id="me-sexo" valor=${v.sexo} cambiar=${(x) => poner('sexo', x)}
+          opciones=${[{ valor: 'M', texto: 'Hombre' }, { valor: 'F', texto: 'Mujer' }]} /><//>
+        <${Campo} id="me-civil" etiqueta="Estado civil"><${Selector} id="me-civil" valor=${v.estado_civil} cambiar=${(x) => poner('estado_civil', x)}
+          opciones=${CIVIL.map(([valor, texto]) => ({ valor, texto }))} /><//>
+      </div>
+      <${Campo} id="me-fam" etiqueta="Familia"><input id="me-fam" maxlength="80" placeholder="Familia Serrano" value=${v.familia} onInput=${(e) => poner('familia', e.target.value)} /><//>
+      <div class="fila-campos">
+        <${Campo} id="me-conv" etiqueta="Fecha de conversión"><input id="me-conv" type="date" value=${v.fecha_conversion} onInput=${(e) => poner('fecha_conversion', e.target.value)} /><//>
+        <${Campo} id="me-desde" etiqueta="Miembro de la iglesia desde"><input id="me-desde" type="date" value=${v.miembro_desde} onInput=${(e) => poner('miembro_desde', e.target.value)} /><//>
+      </div>
+      <div class="fila-campos">
+        <label class="casilla"><input type="checkbox" checked=${v.bautizado} onChange=${(e) => poner('bautizado', e.target.checked)} /> Estoy bautizado</label>
+        ${v.bautizado && html`<${Campo} id="me-baut" etiqueta="Fecha de bautismo"><input id="me-baut" type="date" value=${v.fecha_bautismo} onInput=${(e) => poner('fecha_bautismo', e.target.value)} /><//>`}
+      </div>
+      <div class="acciones-form"><button class="boton boton--principal" type="submit" disabled=${guardando}>${guardando ? 'Guardando…' : 'Guardar'}</button></div>
+    </form>
+  </div>`;
+}
