@@ -948,3 +948,14 @@
 .encuesta__texto, .encuesta__pct { position: relative; z-index: 1; }
 .encuesta__quienes { margin: -.2rem 0 .1rem .4rem; font-size: .8rem; color: var(--gris); }
 .encuesta__pie { margin: 0; font-size: .85rem; color: var(--gris); }
+.mencion { font-weight: 600; color: var(--fuente, #1f3b6e); }
+.mencion .nombre-persona { font-weight: 600; }
+.sugerencias { list-style: none; margin: .3rem 0 0; padding: .3rem; background: #fff; border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra); display: grid; gap: 2px; max-width: 22rem; }
+.sugerencias button { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .45rem .6rem; border: 0; background: none; font: inherit; text-align: left; border-radius: 8px; cursor: pointer; min-height: 40px; }
+.sugerencias button:hover, .sugerencias button:focus { background: #eef3fb; }
+.comentario__entrada { flex: 1; display: grid; }
+.publicacion__oculta { margin: 0 0 .5rem; padding: .45rem .7rem; background: #fdecec; color: #8a1f1f; border-radius: 8px; font-size: .88rem; }
+.reportar__motivos { display: flex; flex-wrap: wrap; gap: .4rem; }
+.reportes { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.reportes__motivo { margin: 0; }
+.reportes__contenido { margin: .5rem 0; padding: .6rem .8rem; background: #f6f7f9; border-left: 3px solid #c0392b; border-radius: 8px; white-space: pre-line; }

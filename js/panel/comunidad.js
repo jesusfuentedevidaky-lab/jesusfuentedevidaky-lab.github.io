@@ -1,5 +1,5 @@
 // Comunidad: publicaciones de los hermanos con texto, foto y enlace; «Amén» y comentarios.
-import { html, useState, useEffect, useRef, toast, avisar, confirmar, datosDe, Cargando, ErrorCarga } from './ui.js';
+import { html, useState, useEffect, useRef, toast, avisar, confirmar, datosDe, Cargando, ErrorCarga, Modal } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
 import { nombreDe } from './datos.js';
 import { Retrato, NombrePersona } from './retrato.js';
@@ -37,15 +37,54 @@ export function haceCuanto(t) {
 const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 const youtube = (u) => (u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/)?.[1];
 
-function ConEnlaces({ texto }) {
-  const partes = [];
-  let ultimo = 0;
-  for (const m of texto.matchAll(URL_RE)) {
+const sinAcentos = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Parte el texto en trozos y convierte «@Nombre Apellido» de un hermano en su nombre tocable.
+function ConMenciones({ d, texto }) {
+  if (!d || !texto.includes('@')) return texto;
+  const nombres = d.personas.map((x) => x.nombre).filter(Boolean).sort((a, b) => b.length - a.length);
+  if (!nombres.length) return texto;
+  const re = new RegExp(`@(${nombres.map(escRe).join('|')})`, 'g');
+  const partes = []; let ultimo = 0;
+  for (const m of texto.matchAll(re)) {
+    const per = d.personas.find((x) => x.nombre === m[1]);
     partes.push(texto.slice(ultimo, m.index));
-    partes.push(html`<a href=${m[0]} target="_blank" rel="noopener nofollow">${m[0].replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}${m[0].length > 56 ? '…' : ''}</a>`);
+    partes.push(html`<span class="mencion">@<${NombrePersona} d=${d} id=${per.id} /></span>`);
     ultimo = m.index + m[0].length;
   }
   partes.push(texto.slice(ultimo));
+  return partes;
+}
+// Lista de hermanos que aparece al escribir «@nombre» al final del texto.
+function Sugerencias({ d, texto, elegir }) {
+  const m = texto.match(/@([\p{L}]{1,20})$/u);
+  if (!m) return null;
+  const q = sinAcentos(m[1]);
+  const lista = d.personas.filter((x) => x.id !== d.yo.id && (x.estado ?? 'aprobado') === 'aprobado'
+    && sinAcentos(x.nombre).split(/\s+/).some((w) => w.startsWith(q))).slice(0, 5);
+  if (!lista.length) return null;
+  return html`<ul class="sugerencias" role="listbox" aria-label="Mencionar a un hermano">${lista.map((x) => html`<li key=${x.id}>
+    <button type="button" role="option" onMouseDown=${(e) => { e.preventDefault(); elegir(x, m[0]); }} onClick=${() => elegir(x, m[0])}>
+      <${Retrato} d=${d} id=${x.id} tam="c" /> ${x.nombre}</button></li>`)}</ul>`;
+}
+const usarMenciones = () => {
+  const [ids, setIds] = useState([]);
+  return {
+    elegir: (setTexto) => (per, token) => { setTexto((t) => `${t.slice(0, t.length - token.length)}@${per.nombre} `); setIds((x) => (x.includes(per.id) ? x : [...x, per.id])); },
+    finales: (d, texto) => ids.filter((id) => { const n = d.personas.find((x) => x.id === id)?.nombre; return n && texto.includes(`@${n}`); }),
+    limpiar: () => setIds([]),
+  };
+};
+
+function ConEnlaces({ texto, d }) {
+  const partes = [];
+  let ultimo = 0;
+  for (const m of texto.matchAll(URL_RE)) {
+    partes.push(html`<${ConMenciones} d=${d} texto=${texto.slice(ultimo, m.index)} />`);
+    partes.push(html`<a href=${m[0]} target="_blank" rel="noopener nofollow">${m[0].replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}${m[0].length > 56 ? '…' : ''}</a>`);
+    ultimo = m.index + m[0].length;
+  }
+  partes.push(html`<${ConMenciones} d=${d} texto=${texto.slice(ultimo)} />`);
   return partes;
 }
 
@@ -138,6 +177,7 @@ function Redactor({ d, alPublicar, inicial }) {
   const [opciones, setOpciones] = useState(['', '']);
   const [cierra, setCierra] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const men = usarMenciones();
   const archivo = useRef();
   const cita = inicial?.cita || null;
 
@@ -189,6 +229,9 @@ function Redactor({ d, alPublicar, inicial }) {
       }).select('id').single();
       if (error) throw error;
       pubId = data.id;
+      const mencionados = men.finales(d, t);
+      if (mencionados.length) await sb.from('menciones').insert(mencionados.map((persona_id) => ({ publicacion_id: pubId, persona_id })));
+      men.limpiar();
       if (tipo === 'encuesta') {
         const r = await sb.from('encuesta_opciones').insert(ops.map((texto, orden) => ({ publicacion_id: pubId, texto: texto.slice(0, 120), orden })));
         if (r.error) throw r.error;
@@ -215,8 +258,9 @@ function Redactor({ d, alPublicar, inicial }) {
       <${Avatar} d=${d} id=${d.yo.id} />
       <label class="solo-lectores" for="redactor-texto">Escribe tu publicación</label>
       <textarea id="redactor-texto" rows=${texto.length > 120 || cita ? 4 : 2} maxlength="5000" value=${texto} onInput=${(e) => setTexto(e.target.value)}
-        placeholder=${ayudaTexto || `¿Qué quieres compartir con la iglesia, ${d.yo.nombre.split(' ')[0]}? Un testimonio, una petición, una foto…`}></textarea>
+        placeholder=${ayudaTexto || `¿Qué quieres compartir con la iglesia, ${d.yo.nombre.split(' ')[0]}? Escribe @ para mencionar a un hermano.`}></textarea>
     </div>
+    <${Sugerencias} d=${d} texto=${texto} elegir=${men.elegir(setTexto)} />
     ${cita && html`<p class="redactor__cita">Compartiendo ${cita} (RVR1960)</p>`}
     ${tipo === 'encuesta' && html`<div class="redactor__encuesta">
       ${opciones.map((o, i) => html`<div class="redactor__opcion" key=${i}>
@@ -250,6 +294,8 @@ function Comentarios({ d, p, pub, alCambiar }) {
   const [lista, setLista] = useState(null);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [reportar, setReportar] = useState(null);
+  const men = usarMenciones();
   const cargar = async () => {
     try { setLista(datosDe(await sb.from('comentarios').select('*').eq('publicacion_id', pub.id).order('creado_en'))); }
     catch (e) { avisar(mensajeError(e)); setLista([]); }
@@ -260,9 +306,12 @@ function Comentarios({ d, p, pub, alCambiar }) {
     const t = texto.trim();
     if (!t) return;
     setEnviando(true);
-    const { error } = await sb.from('comentarios').insert({ publicacion_id: pub.id, persona_id: d.yo.id, texto: t });
+    const { data, error } = await sb.from('comentarios').insert({ publicacion_id: pub.id, persona_id: d.yo.id, texto: t }).select('id').single();
     setEnviando(false);
     if (error) { avisar(mensajeError(error)); return; }
+    const mencionados = men.finales(d, t);
+    if (mencionados.length && data?.id) await sb.from('menciones').insert(mencionados.map((persona_id) => ({ publicacion_id: pub.id, comentario_id: data.id, persona_id })));
+    men.limpiar();
     setTexto(''); cargar(); alCambiar(1);
   };
   const borrar = async (c) => {
@@ -276,15 +325,18 @@ function Comentarios({ d, p, pub, alCambiar }) {
       <${Avatar} d=${d} id=${c.persona_id} chico />
       <div class="comentario__burbuja">
         <b><${NombrePersona} d=${d} id=${c.persona_id} /></b> <time datetime=${c.creado_en} title=${fechaLarga.format(new Date(c.creado_en))}>${haceCuanto(c.creado_en)}</time>
-        <p><${ConEnlaces} texto=${c.texto} /></p>
+        <p><${ConEnlaces} d=${d} texto=${c.texto} /></p>
         ${(c.persona_id === d.yo.id || pub.persona_id === d.yo.id || p.veTodo) && html`<button class="enlace mini" onClick=${() => borrar(c)}>Borrar</button>`}
+        ${c.persona_id !== d.yo.id && html` <button class="enlace mini" onClick=${() => setReportar(c)}>Reportar</button>`}
       </div></div>`)}
     <form class="comentario comentario--nuevo" onSubmit=${comentar}>
       <${Avatar} d=${d} id=${d.yo.id} chico />
       <label class="solo-lectores" for=${`com-${pub.id}`}>Escribe un comentario</label>
-      <input id=${`com-${pub.id}`} value=${texto} maxlength="2000" placeholder="Escribe un comentario…" onInput=${(e) => setTexto(e.target.value)} />
+      <span class="comentario__entrada"><input id=${`com-${pub.id}`} value=${texto} maxlength="2000" placeholder="Escribe un comentario… (@ para mencionar)" onInput=${(e) => setTexto(e.target.value)} />
+        <${Sugerencias} d=${d} texto=${texto} elegir=${men.elegir(setTexto)} /></span>
       <button class="boton boton--principal mini" disabled=${enviando || !texto.trim()}>Comentar</button>
     </form>
+    ${reportar && html`<${Reportar} pub=${pub} comentario=${reportar} cerrar=${() => setReportar(null)} />`}
   </div>`;
 }
 
@@ -297,6 +349,11 @@ function Publicacion({ d, p, pub, recargar, abrirFoto }) {
   const [texto, setTexto] = useState(pub.texto);
   const mia = reacciones.find((r) => r.persona_id === d.yo.id);
   const esMia = pub.persona_id === d.yo.id;
+  const [reportar, setReportar] = useState(false);
+  const ocultar = async (v) => {
+    const { error } = await sb.from('publicaciones').update({ oculta: v }).eq('id', pub.id);
+    if (error) avisar(mensajeError(error)); else { toast(v ? 'Publicación ocultada.' : 'Publicación visible otra vez.'); recargar(); }
+  };
   const [orando, setOrando] = useState((pub.oraciones_por || []).map((x) => x.persona_id));
   const yoOro = orando.includes(d.yo.id);
   const orar = async () => {
@@ -347,6 +404,7 @@ function Publicacion({ d, p, pub, recargar, abrirFoto }) {
   const total = reacciones.length;
 
   return html`<article class=${`publicacion bloque ${pub.fijada ? 'publicacion--fijada' : ''} ${pub.tipo && pub.tipo !== 'normal' ? `publicacion--${pub.tipo}` : ''}`} aria-labelledby=${`pub-${pub.id}`}>
+    ${pub.oculta && html`<p class="publicacion__oculta">Oculta por los pastores: solo la ven su autor y los pastores.</p>`}
     ${pub.tipo === 'bienvenida' && html`<p class="publicacion__etiqueta"><span aria-hidden="true">🙌</span> Nuevo hermano</p>`}
     ${pub.tipo === 'oracion' && html`<p class="publicacion__etiqueta">${pub.respondida ? html`<span aria-hidden="true">✨</span> ¡Dios respondió esta oración!` : html`<span aria-hidden="true">🙏</span> Pedido de oración`}</p>`}
     ${pub.tipo === 'testimonio' && html`<p class="publicacion__etiqueta"><span aria-hidden="true">✨</span> Testimonio</p>`}
@@ -357,13 +415,15 @@ function Publicacion({ d, p, pub, recargar, abrirFoto }) {
         <b id=${`pub-${pub.id}`}><${NombrePersona} d=${d} id=${pub.persona_id} /></b>
         <span><time datetime=${pub.creado_en} title=${fechaLarga.format(new Date(pub.creado_en))}>${haceCuanto(pub.creado_en)}</time>${pub.editado_en ? ' (editado)' : ''}${pub.fijada ? ' · Fijada por los pastores' : ''}</span>
       </div>
-      ${(esMia || p.veTodo) && html`<details class="menu-pub">
+      ${html`<details class="menu-pub">
         <summary aria-label="Opciones de la publicación">⋯</summary>
         <div class="menu-pub__lista">
           ${esMia && html`<button onClick=${(e) => { e.target.closest('details').open = false; setEditando(true); }}>Editar texto</button>`}
           ${esMia && pub.tipo === 'oracion' && html`<button onClick=${(e) => { e.target.closest('details').open = false; respondio(); }}>${pub.respondida ? 'Quitar «Dios respondió»' : '¡Dios respondió!'}</button>`}
           ${p.veTodo && html`<button onClick=${(e) => { e.target.closest('details').open = false; fijar(); }}>${pub.fijada ? 'Quitar de arriba' : 'Fijar arriba'}</button>`}
-          <button class="peligro" onClick=${(e) => { e.target.closest('details').open = false; borrar(); }}>Borrar</button>
+          ${p.veTodo && html`<button onClick=${(e) => { e.target.closest('details').open = false; ocultar(!pub.oculta); }}>${pub.oculta ? 'Mostrar de nuevo' : 'Ocultar a todos'}</button>`}
+          ${!esMia && html`<button onClick=${(e) => { e.target.closest('details').open = false; setReportar(true); }}>Reportar</button>`}
+          ${(esMia || p.veTodo) && html`<button class="peligro" onClick=${(e) => { e.target.closest('details').open = false; borrar(); }}>Borrar</button>`}
         </div></details>`}
     </header>
     ${editando ? html`<div class="publicacion__editar">
@@ -372,7 +432,7 @@ function Publicacion({ d, p, pub, recargar, abrirFoto }) {
           <button class="boton boton--borde-oscuro mini" onClick=${() => { setTexto(pub.texto); setEditando(false); }}>Cancelar</button></div></div>`
       : pub.cita ? html`<blockquote class="publicacion__versiculo"><p>${pub.texto}</p>
           <footer><a href=${`#biblia/${pub.cita_ruta || ''}`.replace(/\/$/, '')}>${pub.cita}</a> · RVR1960</footer></blockquote>`
-      : pub.texto && html`<p class="publicacion__texto"><${ConEnlaces} texto=${pub.texto} /></p>`}
+      : pub.texto && html`<p class="publicacion__texto"><${ConEnlaces} d=${d} texto=${pub.texto} /></p>`}
     ${pub.tipo === 'encuesta' && html`<${Encuesta} d=${d} pub=${pub} />`}
     ${pub.fotos?.length > 1 ? html`<${Album} pub=${pub} abrir=${abrirFoto} />` : pub.foto && html`<${FotoPublicacion} pub=${pub} abrir=${abrirFoto} />`}
     ${pub.tipo === 'oracion' && html`<div class="oracion">
@@ -393,6 +453,7 @@ function Publicacion({ d, p, pub, recargar, abrirFoto }) {
       <button class="reaccion" aria-expanded=${verComentarios} onClick=${() => setVerComentarios(!verComentarios)}>Comentar</button>
     </div>
     ${verComentarios && html`<${Comentarios} d=${d} p=${p} pub=${pub} alCambiar=${(n) => setNComentarios((x) => x + n)} />`}
+    ${reportar && html`<${Reportar} pub=${pub} cerrar=${() => setReportar(false)} />`}
   </article>`;
 }
 
@@ -437,8 +498,9 @@ export function Comunidad({ d, p }) {
     <div class="comunidad__vistas" role="tablist" aria-label="Comunidad">
       <button role="tab" class=${`reaccion ${vista === 'muro' ? 'reaccion--mia' : ''}`} aria-selected=${vista === 'muro'} onClick=${() => setVista('muro')}>Muro</button>
       <button role="tab" class=${`reaccion ${vista === 'hermanos' ? 'reaccion--mia' : ''}`} aria-selected=${vista === 'hermanos'} onClick=${() => setVista('hermanos')}>Hermanos</button>
+      ${p.veTodo && html`<button role="tab" class=${`reaccion ${vista === 'reportes' ? 'reaccion--mia' : ''}`} aria-selected=${vista === 'reportes'} onClick=${() => setVista('reportes')}>Reportes</button>`}
     </div>
-    ${vista === 'hermanos' ? html`<${Hermanos} d=${d} />` : html`<div class="comunidad__columnas">
+    ${vista === 'hermanos' ? html`<${Hermanos} d=${d} />` : vista === 'reportes' ? html`<${Reportes} d=${d} />` : html`<div class="comunidad__columnas">
       <div class="comunidad__muro">
         <${CumpleanosHoy} d=${d} />
         <${Redactor} key=${compartir?.cita || 'nuevo'} d=${d} inicial=${compartir}
@@ -452,7 +514,7 @@ export function Comunidad({ d, p }) {
         ${estado.error && html`<${ErrorCarga} error=${estado.error} reintentar=${cargar} />`}
         ${!estado.lista && !estado.error ? html`<${Cargando} />`
           : estado.lista?.length === 0 ? html`<p class="vacio bloque">${{ mias: 'Todavía no has publicado nada.', oracion: 'No hay pedidos de oración pendientes.', testimonios: 'Todavía no hay testimonios. ¡Comparte lo que Dios ha hecho!' }[filtro] || 'Todavía no hay publicaciones. ¡Sé el primero en compartir algo con la iglesia!'}</p>`
-          : estado.lista?.map((pub) => html`<${Publicacion} key=${`${pub.id}-${pub.editado_en}-${pub.fijada}-${pub.respondida}`} d=${d} p=${p} pub=${pub} recargar=${cargar} abrirFoto=${setFoto} />`)}
+          : estado.lista?.map((pub) => html`<${Publicacion} key=${`${pub.id}-${pub.editado_en}-${pub.fijada}-${pub.respondida}-${pub.oculta}`} d=${d} p=${p} pub=${pub} recargar=${cargar} abrirFoto=${setFoto} />`)}
         ${estado.hayMas && html`<button class="boton boton--borde-oscuro" onClick=${() => setLimite(limite + POR_PAGINA)}>Ver publicaciones anteriores</button>`}
       </div>
       <aside class="comunidad__lado">
@@ -473,4 +535,70 @@ export function Comunidad({ d, p }) {
     </div>`}
     ${foto && html`<${VisorFoto} url=${foto} cerrar=${() => setFoto(null)} />`}
   </section>`;
+}
+
+// ---------- Reportar (cualquiera) ----------
+const MOTIVOS = ['No es apropiado para la iglesia', 'Ofende o falta el respeto', 'Es publicidad o engaño', 'Comparte datos privados de alguien'];
+function Reportar({ pub, comentario, cerrar }) {
+  const [motivo, setMotivo] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const enviar = async (e) => {
+    e.preventDefault();
+    if (!motivo.trim()) { avisar('Elige o escribe el motivo.'); return; }
+    setEnviando(true);
+    const { error } = await sb.from('reportes').insert({ publicacion_id: pub.id, comentario_id: comentario?.id || null, motivo: motivo.trim().slice(0, 300) });
+    setEnviando(false);
+    if (error) { avisar(error.code === '23505' ? 'Ya lo habías reportado. Los pastores lo están revisando.' : mensajeError(error)); return; }
+    toast('Gracias. Los pastores lo revisarán.'); cerrar();
+  };
+  return html`<${Modal} titulo=${comentario ? 'Reportar comentario' : 'Reportar publicación'} cerrar=${cerrar}>
+    <form class="formulario formulario--plano reportar" onSubmit=${enviar}>
+      <p>Solo lo verán los pastores. Quien publicó no sabrá quién lo reportó.</p>
+      <div class="reportar__motivos">${MOTIVOS.map((m) => html`<button type="button" key=${m} class=${`reaccion ${motivo === m ? 'reaccion--mia' : ''}`} onClick=${() => setMotivo(m)}>${m}</button>`)}</div>
+      <label for="rep-motivo">Motivo</label>
+      <textarea id="rep-motivo" rows="2" maxlength="300" value=${motivo} onInput=${(e) => setMotivo(e.target.value)}></textarea>
+      <div class="fila-botones"><button class="boton boton--principal" disabled=${enviando}>${enviando ? 'Enviando…' : 'Enviar reporte'}</button>
+        <button type="button" class="boton boton--borde-oscuro" onClick=${cerrar}>Cancelar</button></div>
+    </form>
+  <//>`;
+}
+
+// ---------- Reportes (pastores y administración) ----------
+function Reportes({ d }) {
+  const [lista, setLista] = useState(null);
+  const cargar = async () => {
+    const r = await sb.from('reportes').select('*, publicacion:publicaciones(id,texto,persona_id,oculta,foto,fotos), comentario:comentarios(id,texto,persona_id)')
+      .eq('estado', 'pendiente').order('creado_en', { ascending: false });
+    if (r.error) { avisar(mensajeError(r.error)); setLista([]); return; }
+    setLista(r.data);
+  };
+  useEffect(() => { cargar(); }, []);
+  const resolver = async (rep) => sb.from('reportes').update({ estado: 'resuelto', resuelto_por: d.yo.id })
+    .eq(rep.comentario_id ? 'comentario_id' : 'publicacion_id', rep.comentario_id || rep.publicacion_id).eq('estado', 'pendiente');
+  const accion = async (rep, que) => {
+    if (que === 'borrar' && !(await confirmar(`¿Borrar ${rep.comentario_id ? 'este comentario' : 'esta publicación'}? No se puede deshacer.`, { si: 'Borrar' }))) return;
+    let error = null;
+    if (que === 'ocultar') ({ error } = await sb.from('publicaciones').update({ oculta: true }).eq('id', rep.publicacion_id));
+    if (que === 'borrar') ({ error } = rep.comentario_id ? await sb.from('comentarios').delete().eq('id', rep.comentario_id)
+      : await sb.from('publicaciones').delete().eq('id', rep.publicacion_id));
+    if (error) { avisar(mensajeError(error)); return; }
+    if (que !== 'borrar') await resolver(rep);
+    toast({ ocultar: 'Publicación ocultada.', borrar: 'Borrado.', dejar: 'Reporte cerrado.' }[que]);
+    cargar();
+  };
+  if (!lista) return html`<${Cargando} />`;
+  if (!lista.length) return html`<p class="vacio bloque">No hay reportes pendientes.</p>`;
+  return html`<ul class="reportes">${lista.map((rep) => {
+    const obj = rep.comentario || rep.publicacion;
+    if (!obj) return null;
+    return html`<li class="reportes__item bloque" key=${rep.id}>
+      <p class="reportes__motivo"><b>${rep.comentario_id ? 'Comentario reportado' : 'Publicación reportada'}</b> · ${rep.motivo}</p>
+      <p class="fila__detalle">Lo reportó <${NombrePersona} d=${d} id=${rep.persona_id} /> · ${haceCuanto(rep.creado_en)}</p>
+      <blockquote class="reportes__contenido"><${NombrePersona} d=${d} id=${obj.persona_id} />: ${obj.texto || '(solo fotos)'}</blockquote>
+      <div class="fila-botones">
+        ${!rep.comentario_id && !rep.publicacion?.oculta && html`<button class="boton boton--borde-oscuro mini" onClick=${() => accion(rep, 'ocultar')}>Ocultar</button>`}
+        <button class="boton boton--peligro mini" onClick=${() => accion(rep, 'borrar')}>Borrar</button>
+        <button class="boton boton--borde-oscuro mini" onClick=${() => accion(rep, 'dejar')}>Dejar como está</button>
+      </div></li>`;
+  })}</ul>`;
 }
