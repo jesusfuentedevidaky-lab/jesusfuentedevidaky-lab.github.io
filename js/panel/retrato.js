@@ -132,6 +132,8 @@ export function PerfilPersona({ d, id, cerrar }) {
         ${per.acerca ? html`<p class="perfil-persona__acerca">${per.acerca}</p>` : html`<p class="vacio">Todavía no ha escrito nada sobre sí.</p>`}
       </section>`}
 
+      <${PerfilExtra} d=${d} id=${id} mostrarCumple=${!per.fecha_nacimiento} />
+
       ${servicio.length > 0 && html`<section><h4>Dónde sirve</h4>
         <ul class="perfil-persona__lista">${servicio.map(({ i, m }) => html`<li key=${i.id}><b>${m.nombre}</b> · ${rolEn(d, i)}</li>`)}</ul></section>`}
 
@@ -148,4 +150,27 @@ export function PerfilPersona({ d, id, cerrar }) {
       </section>
     </div>
   <//>`;
+}
+
+// Versículo favorito, testimonio, cumpleaños (día y mes) y últimas publicaciones (rpc perfil_hermano, migración 062).
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function PerfilExtra({ d, id, mostrarCumple }) {
+  const [x, setX] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    Promise.all([
+      sb.rpc('perfil_hermano', { p: id }),
+      sb.from('publicaciones').select('id,texto,tipo,creado_en').eq('persona_id', id).order('creado_en', { ascending: false }).limit(3),
+    ]).then(([a, b]) => { if (vivo) setX({ perfil: a.data || {}, pubs: b.data || [] }); });
+    return () => { vivo = false; };
+  }, [id]);
+  if (!x) return null;
+  const { perfil, pubs } = x;
+  return html`
+    ${perfil.versiculo && html`<section><h4>Versículo favorito</h4><p class="perfil-persona__versiculo">${perfil.versiculo}</p></section>`}
+    ${perfil.testimonio && html`<section><h4>Testimonio</h4><p class="perfil-persona__acerca">${perfil.testimonio}</p></section>`}
+    ${mostrarCumple && perfil.cumple && html`<section><h4>Cumpleaños</h4><p>${perfil.cumple.dia} de ${MESES[perfil.cumple.mes - 1]}</p></section>`}
+    ${pubs.length > 0 && html`<section><h4>Sus publicaciones</h4><ul class="perfil-persona__pubs">${pubs.map((p) => html`<li key=${p.id}>
+      <a href="#comunidad">${(p.texto || 'Publicó una foto').slice(0, 120)}${(p.texto || '').length > 120 ? '…' : ''}</a>
+      <small>${new Date(p.creado_en).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</small></li>`)}</ul></section>`}`;
 }

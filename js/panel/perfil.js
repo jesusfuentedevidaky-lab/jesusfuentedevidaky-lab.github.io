@@ -9,7 +9,8 @@ import { MisDatosEstadistica } from './estadistica.js';
 
 export function Perfil({ d, recargar }) {
   const [f, setF] = useState({ nombre: d.yo.nombre, telefono: d.yo.telefono || '', fecha_nacimiento: d.yo.fecha_nacimiento || '',
-    avisos_whatsapp: !!d.yo.avisos_whatsapp, avisos_correo: !!d.yo.avisos_correo, acerca: d.yo.acerca || '', direccion: d.yo.direccion || '' });
+    avisos_whatsapp: !!d.yo.avisos_whatsapp, avisos_correo: !!d.yo.avisos_correo, acerca: d.yo.acerca || '', direccion: d.yo.direccion || '',
+    versiculo_favorito: d.yo.versiculo_favorito || '', testimonio_corto: d.yo.testimonio_corto || '' });
   const [subiendo, setSubiendo] = useState(false);
   const elegir = useRef();
   const cambiarFoto = async (e) => { const a = e.target.files?.[0]; e.target.value = ''; if (!a) return; setSubiendo(true); try { await subirFotoPerfil(d.yo, a); toast('Foto de perfil guardada.'); await recargar(); } catch (err) { avisar(mensajeError(err)); } finally { setSubiendo(false); } };
@@ -28,6 +29,8 @@ export function Perfil({ d, recargar }) {
     if ('avisos_whatsapp' in d.yo) cambios.avisos_whatsapp = f.avisos_whatsapp;
     if ('avisos_correo' in d.yo) cambios.avisos_correo = f.avisos_correo;
     if ('acerca' in d.yo) cambios.acerca = f.acerca.trim() || null;
+    if ('versiculo_favorito' in d.yo) cambios.versiculo_favorito = f.versiculo_favorito.trim() || null;
+    if ('testimonio_corto' in d.yo) cambios.testimonio_corto = f.testimonio_corto.trim() || null;
     if ('direccion' in d.yo) cambios.direccion = f.direccion.trim().replace(/\s+/g, ' ') || null;
     ejecutar(() => sb.from('personas').update(cambios).eq('id', d.yo.id), 'Perfil guardado.', recargar);
   };
@@ -70,7 +73,9 @@ export function Perfil({ d, recargar }) {
           ${'direccion' in d.yo && html`<${Campo} id="pf-dir" etiqueta="Dirección" ayuda="Opcional. La ven la administración, los pastores y tus líderes."><input id="pf-dir" maxlength="200" autocomplete="street-address" value=${f.direccion} onInput=${set('direccion')} /><//>`}
           <${Campo} id="pf-nac" etiqueta="Cumpleaños" ayuda="Para celebrarte en la iglesia."><input id="pf-nac" type="date" value=${f.fecha_nacimiento} onInput=${set('fecha_nacimiento')} /><//>
           <${Campo} id="pf-acerca" etiqueta="Sobre mí" ayuda="Lo que te gusta, a qué te dedicas, cómo te gusta servir. Lo ven tus líderes y los pastores."><textarea id="pf-acerca" rows="3" maxlength="600" value=${f.acerca} onInput=${set('acerca')}></textarea><//>
-          <p class="ayuda">Correo: ${d.yo.correo}</p>
+          ${'versiculo_favorito' in d.yo && html`<${Campo} id="pf-vers" etiqueta="Versículo favorito"><input id="pf-vers" maxlength="300" placeholder="Ej.: Filipenses 4:13" value=${f.versiculo_favorito} onInput=${set('versiculo_favorito')} /><//>`}
+          ${'testimonio_corto' in d.yo && html`<${Campo} id="pf-test" etiqueta="Mi testimonio"><textarea id="pf-test" rows="3" maxlength="1000" value=${f.testimonio_corto} onInput=${set('testimonio_corto')}></textarea><//>`}
+          ${d.yo.correo && html`<p class="ayuda">Correo: ${d.yo.correo}</p>`}
           <div class="acciones-form"><button class="boton boton--principal" type="submit">Guardar</button></div>
         </form>
       </div>

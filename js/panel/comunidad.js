@@ -4,6 +4,7 @@ import { sb, mensajeError } from '../conexion.js';
 import { nombreDe } from './datos.js';
 import { Retrato, NombrePersona } from './retrato.js';
 import { comprimirImagen, useUrl, VisorFoto } from './adjuntos.js';
+import { Hermanos, CumpleanosHoy } from './hermanos.js';
 
 const BALDE = 'comunidad';
 const POR_PAGINA = 15;
@@ -216,7 +217,8 @@ function Publicacion({ d, p, pub, recargar, abrirFoto }) {
   const quienes = (t) => reacciones.filter((r) => r.tipo === t).map((r) => nombreDe(d, r.persona_id)).join(', ');
   const total = reacciones.length;
 
-  return html`<article class=${`publicacion bloque ${pub.fijada ? 'publicacion--fijada' : ''}`} aria-labelledby=${`pub-${pub.id}`}>
+  return html`<article class=${`publicacion bloque ${pub.fijada ? 'publicacion--fijada' : ''} ${pub.tipo && pub.tipo !== 'normal' ? `publicacion--${pub.tipo}` : ''}`} aria-labelledby=${`pub-${pub.id}`}>
+    ${pub.tipo === 'bienvenida' && html`<p class="publicacion__etiqueta"><span aria-hidden="true">🙌</span> Nuevo hermano</p>`}
     <header class="publicacion__cabeza">
       <${Avatar} d=${d} id=${pub.persona_id} />
       <div class="publicacion__autor">
@@ -259,6 +261,7 @@ export function Comunidad({ d, p }) {
   const [nuevas, setNuevas] = useState(0);
   const [foto, setFoto] = useState(null);
   const [soloMias, setSoloMias] = useState(false);
+  const [vista, setVista] = useState('muro');
   const compartir = (() => { try { return JSON.parse(sessionStorage.getItem('compartir-versiculo') || 'null'); } catch { return null; } })();
 
   const cargar = async () => {
@@ -285,8 +288,13 @@ export function Comunidad({ d, p }) {
       <h1>Comunidad</h1>
       <p class="vista__sub">Lo que los hermanos de Jesús Fuente de Vida comparten: testimonios, peticiones, fotos y enlaces. Solo lo ven los miembros aprobados.</p>
     </header>
-    <div class="comunidad__columnas">
+    <div class="comunidad__vistas" role="tablist" aria-label="Comunidad">
+      <button role="tab" class=${`reaccion ${vista === 'muro' ? 'reaccion--mia' : ''}`} aria-selected=${vista === 'muro'} onClick=${() => setVista('muro')}>Muro</button>
+      <button role="tab" class=${`reaccion ${vista === 'hermanos' ? 'reaccion--mia' : ''}`} aria-selected=${vista === 'hermanos'} onClick=${() => setVista('hermanos')}>Hermanos</button>
+    </div>
+    ${vista === 'hermanos' ? html`<${Hermanos} d=${d} />` : html`<div class="comunidad__columnas">
       <div class="comunidad__muro">
+        <${CumpleanosHoy} d=${d} />
         <${Redactor} key=${compartir?.cita || 'nuevo'} d=${d} inicial=${compartir}
           alPublicar=${() => { sessionStorage.removeItem('compartir-versiculo'); if (soloMias || limite !== POR_PAGINA) { setSoloMias(false); setLimite(POR_PAGINA); } else cargar(); }} />
         ${nuevas > 0 && html`<button class="boton boton--principal comunidad__nuevas" onClick=${() => { window.scrollTo({ top: 0, behavior: 'smooth' }); cargar(); }}>
@@ -316,7 +324,7 @@ export function Comunidad({ d, p }) {
           <span>Lee la Reina-Valera 1960, subraya, toma notas y sigue tu plan de lectura.</span>
         </a>
       </aside>
-    </div>
+    </div>`}
     ${foto && html`<${VisorFoto} url=${foto} cerrar=${() => setFoto(null)} />`}
   </section>`;
 }
