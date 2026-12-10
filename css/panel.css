@@ -881,3 +881,8 @@
 .datos-tarjeta { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem 1rem; margin: 0 0 .5rem; padding: .9rem 1rem; background: #f3f6fc; border-radius: 12px; }
 .datos-tarjeta dt { font-size: .8rem; color: var(--gris); }
 .datos-tarjeta dd { margin: 0; font-weight: 600; }
+.grupo-mes { margin-top: 1.25rem; }
+.grupo-mes__titulo { font-size: 1.2rem; display: flex; align-items: center; gap: .5rem; padding-bottom: .4rem; border-bottom: 2px solid var(--linea); }
+.grupo-dia { margin-top: .9rem; }
+.grupo-dia__titulo { font: 600 .98rem var(--sans); color: var(--fuente); margin: 0 0 .25rem; display: flex; gap: .5rem; align-items: baseline; }
+.grupo-dia__titulo small { color: var(--gris); font-weight: 400; }

@@ -5,11 +5,31 @@ import { sb } from '../conexion.js';
 import { NombrePersona } from './retrato.js';
 import { nombreDe } from './datos.js';
 
-export const ESTADOS_SEG = { nuevo: 'Nuevo', contactado: 'Contactado', en_seguimiento: 'En seguimiento', integrado: 'Ya se congrega', no_desea: 'No desea contacto' };
+export const ESTADOS_SEG = { nuevo: 'Nuevo', contactado: 'Contactado', sin_respuesta: 'Sin respuesta', en_seguimiento: 'En seguimiento', integrado: 'Ya se congrega', no_desea: 'No desea contacto' };
 const ORIGENES = { visita: 'Visitó la iglesia', evangelismo: 'Evangelismo', culto: 'Llegó a un culto', invitado: 'Lo invitó alguien', en_linea: 'Por internet', otro: 'Otro' };
 const SITUACION = { primera_vez: 'Primera vez en una iglesia', cristiano: 'Es cristiano', alejado: 'Fue cristiano, lleva tiempo sin asistir' };
 const DECISIONES = { ninguna: 'Sin decisión todavía', acepto_a_cristo: 'Aceptó a Cristo', reconcilio: 'Se reconcilió con Dios', quiere_bautizarse: 'Quiere bautizarse', bautizado: 'Bautizado' };
 const MEDIOS = { llamada: 'Llamada', mensaje: 'Mensaje', visita: 'Visita', en_la_iglesia: 'En la iglesia', otro: 'Otro' };
+
+const hoyLocal = () => { const h = new Date(); return new Date(h.getTime() - h.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const primeraMayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// Agrupa por mes y por día según la fecha de visita (o el día en que se anotó), lo más reciente primero.
+function agrupar(lista) {
+  const fechaDe = (s) => s.fecha_visita || (s.creado_en ? new Date(s.creado_en).toLocaleDateString('en-CA') : '0000-00-00');
+  const orden = [...lista].sort((a, b) => fechaDe(b).localeCompare(fechaDe(a)) || a.nombre.localeCompare(b.nombre, 'es'));
+  const meses = [];
+  for (const s of orden) {
+    const f = fechaDe(s), claveMes = f.slice(0, 7);
+    let mes = meses.find((x) => x.clave === claveMes);
+    if (!mes) meses.push(mes = { clave: claveMes, total: 0, dias: [],
+      titulo: primeraMayus(new Date(`${claveMes}-15T12:00`).toLocaleDateString('es', { month: 'long', year: 'numeric' })) });
+    let dia = mes.dias.find((x) => x.clave === f);
+    if (!dia) mes.dias.push(dia = { clave: f, lista: [],
+      titulo: primeraMayus(new Date(`${f}T12:00`).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })) });
+    dia.lista.push(s); mes.total++;
+  }
+  return meses;
+}
 
 // textos: { titulo, nuevo, vacio, origen }
 export function Seguimiento({ d, p, m, textos = {} }) {
@@ -45,7 +65,11 @@ export function Seguimiento({ d, p, m, textos = {} }) {
       ${p.puede(m.id, 'seguimiento') && html`<button class="boton boton--principal mini" onClick=${() => setAbierto({ origen: textos.origen || 'otro' })}>${textos.nuevo || 'Agregar persona'}</button>`}
     </div>
     ${lista.length === 0 && html`<p class="vacio">${c.datos.length ? 'Nadie en esta lista.' : (textos.vacio || 'Todavía no hay personas en seguimiento.')}</p>`}
-    <ul class="filas">${lista.map((s) => html`<li class="fila" key=${s.id}>
+    ${agrupar(lista).map((mes) => html`<section class="grupo-mes" key=${mes.clave}>
+      <h3 class="grupo-mes__titulo">${mes.titulo} <span class="contador">${mes.total}</span></h3>
+      ${mes.dias.map((dia) => html`<div class="grupo-dia" key=${dia.clave}>
+      <h4 class="grupo-dia__titulo">${dia.titulo} <small>${dia.lista.length === 1 ? '1 persona' : `${dia.lista.length} personas`}</small></h4>
+    <ul class="filas">${dia.lista.map((s) => html`<li class="fila" key=${s.id}>
       <button class="fila__abrir" onClick=${() => setAbierto(s)}>
         <span class="fila__datos"><span class="fila__nombre">${s.nombre}</span>
           <span class="fila__detalle">${ORIGENES[s.origen]}${s.asignado_a ? ` · acompaña ${nombreDe(d, s.asignado_a)}` : ' · sin asignar'}${s.zona ? ` · ${s.zona}` : ''}${s.edad != null ? ` · ${s.edad} años` : ''}${s.situacion ? ` · ${SITUACION[s.situacion]}` : ''}</span></span>
@@ -54,7 +78,8 @@ export function Seguimiento({ d, p, m, textos = {} }) {
         ${s.proximo_contacto && !['integrado', 'no_desea'].includes(s.estado) && html`<span class=${`chip ${s.proximo_contacto <= hoy ? 'chip--pendiente' : ''}`}>
           ${s.proximo_contacto <= hoy ? 'Contactar ya' : `Contactar ${fmt.diaCorto.format(new Date(`${s.proximo_contacto}T12:00`))}`}</span>`}
         <span class="chip">${ESTADOS_SEG[s.estado]}</span>
-      </button></li>`)}</ul>
+      </button></li>`)}</ul></div>`)}
+    </section>`)}
     ${abierto && html`<${FichaPersona} d=${d} p=${p} m=${m} s=${abierto} cerrar=${() => setAbierto(null)} guardado=${async (cerrarla = true) => { if (cerrarla) setAbierto(null); await c.recargar(); }} />`}
   </div>`;
 }
@@ -64,6 +89,7 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
   const [f, setF] = useState({
     nombre: s.nombre || '', telefono: s.telefono || '', correo: s.correo || '', zona: s.zona || '', origen: s.origen || 'otro',
     decision: s.decision || 'ninguna', estado: s.estado || 'nuevo', proximo_contacto: s.proximo_contacto || '', asignado_a: s.asignado_a || '', notas: s.notas || '',
+    fecha_visita: s.fecha_visita || (s.id ? '' : hoyLocal()), edad: s.edad ?? '',
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   // Editan el equipo con permiso de seguimiento y la persona a quien se le asignó acompañarlo.
@@ -72,7 +98,8 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
   const guardar = async (e) => {
     e.preventDefault();
     const fila = { ...f, nombre: f.nombre.trim(), telefono: f.telefono.trim() || null, correo: f.correo.trim() || null, zona: f.zona.trim() || null,
-      proximo_contacto: f.proximo_contacto || null, asignado_a: f.asignado_a || null, notas: f.notas.trim() || null, actualizado_en: new Date().toISOString() };
+      proximo_contacto: f.proximo_contacto || null, asignado_a: f.asignado_a || null, notas: f.notas.trim() || null, actualizado_en: new Date().toISOString(),
+      fecha_visita: f.fecha_visita || null, edad: f.edad === '' || f.edad === null ? null : Math.max(0, Math.min(120, parseInt(f.edad, 10) || 0)) };
     const ok = await ejecutar(() => nuevo ? sb.from('seguimientos').insert({ ...fila, ministerio_id: m.id, creado_por: d.yo.id }) : sb.from('seguimientos').update(fila).eq('id', s.id),
       nuevo ? 'Persona agregada.' : 'Cambios guardados.');
     if (ok) guardado();
@@ -90,6 +117,10 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
         <div><dt>Se identifica</dt><dd>${SITUACION[s.situacion] || '—'}</dd></div>
       </dl>`}
       <${Campo} id="sg-nombre" etiqueta="Nombre"><input id="sg-nombre" required maxlength="120" value=${f.nombre} onInput=${set('nombre')} /><//>
+      <div class="fila-campos">
+        <${Campo} id="sg-fvisita" etiqueta="Fecha de visita"><input id="sg-fvisita" type="date" value=${f.fecha_visita} onInput=${set('fecha_visita')} /><//>
+        <${Campo} id="sg-edad" etiqueta="Edad"><input id="sg-edad" type="number" min="0" max="120" inputmode="numeric" value=${f.edad} onInput=${set('edad')} /><//>
+      </div>
       <div class="fila-campos">
         <${Campo} id="sg-tel" etiqueta="Teléfono"><input id="sg-tel" type="tel" maxlength="30" value=${f.telefono} onInput=${set('telefono')} /><//>
         <${Campo} id="sg-correo" etiqueta="Correo"><input id="sg-correo" type="email" maxlength="120" value=${f.correo} onInput=${set('correo')} /><//>
