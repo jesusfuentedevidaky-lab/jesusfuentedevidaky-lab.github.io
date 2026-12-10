@@ -918,3 +918,33 @@
 .perfil-persona__pubs { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
 .perfil-persona__pubs li { display: flex; justify-content: space-between; gap: .6rem; }
 .perfil-persona__pubs small { color: var(--gris); white-space: nowrap; }
+.redactor__tipos { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.redactor__fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: .5rem; }
+.redactor__fotos .redactor__foto { display: grid; gap: .3rem; }
+.redactor__fotos .redactor__foto img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.redactor__foto-botones { display: flex; gap: .25rem; flex-wrap: wrap; }
+.redactor__encuesta { display: grid; gap: .45rem; }
+.redactor__opcion { display: flex; gap: .5rem; align-items: center; }
+.redactor__opcion input, .redactor__cierre input { flex: 1; min-height: 42px; border: 1px solid var(--linea); border-radius: 10px; padding: .5rem .75rem; font: inherit; background: #fafbfc; }
+.redactor__cierre input { flex: 0 1 12rem; }
+.redactor__cierre { display: flex; gap: .5rem; align-items: center; font-size: .9rem; color: var(--gris); flex-wrap: wrap; }
+.album { display: grid; gap: 4px; border-radius: 12px; overflow: hidden; margin: .5rem 0; grid-template-columns: 1fr 1fr; }
+.album--2 { grid-template-columns: 1fr 1fr; }
+.album--3 > :first-child { grid-row: span 2; }
+.album__foto { position: relative; padding: 0; border: 0; background: #eef1f6; cursor: zoom-in; aspect-ratio: 1; display: block; }
+.album__foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.album__mas { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(15, 34, 54, .55); color: #fff; font-size: 1.6rem; font-weight: 700; }
+.album__todas { margin-bottom: .4rem; }
+.publicacion--oracion { border-left: 4px solid #6c8fd6; }
+.publicacion--testimonio { border-left: 4px solid #3aa676; background: #f4fbf7; }
+.publicacion--encuesta { border-left: 4px solid #8a5cc6; }
+.oracion { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .5rem 0; }
+.oracion__quienes { display: inline-flex; align-items: center; gap: .4rem; font-size: .88rem; color: var(--gris); }
+.encuesta { display: grid; gap: .45rem; margin: .5rem 0; }
+.encuesta__opcion { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: .6rem; text-align: left; padding: .7rem .9rem; border: 1px solid var(--linea); border-radius: 12px; background: #fff; font: inherit; cursor: pointer; min-height: 46px; }
+.encuesta__opcion:disabled { cursor: default; }
+.encuesta__opcion--mia { border-color: #8a5cc6; font-weight: 700; }
+.encuesta__barra { position: absolute; inset: 0 auto 0 0; background: #efe6fa; z-index: 0; transition: width .3s; }
+.encuesta__texto, .encuesta__pct { position: relative; z-index: 1; }
+.encuesta__quienes { margin: -.2rem 0 .1rem .4rem; font-size: .8rem; color: var(--gris); }
+.encuesta__pie { margin: 0; font-size: .85rem; color: var(--gris); }
