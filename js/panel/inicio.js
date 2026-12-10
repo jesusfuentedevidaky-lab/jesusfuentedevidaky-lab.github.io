@@ -6,6 +6,7 @@ import { ListaAvisos } from './avisos.js';
 import { TIPOS } from './programacion.js';
 import { QuieroServir } from './servir.js';
 import { Invitar } from './invitar.js';
+import { VincularVisita } from './vincular.js';
 
 const VERSICULOS = [
   ['Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis.', 'Jeremías 29:11'],
@@ -48,6 +49,7 @@ export function Inicio({ d, p, ir }) {
   });
 
   return html`<section class="vista contenedor">
+    <${VincularVisita} />
     <header class="saludo">
       <p class="saludo__hola">${saludo}, ${primerNombre(d, d.yo.id)}</p>
       <figure class="versiculo"><blockquote>${texto}</blockquote><figcaption>${cita}</figcaption></figure>

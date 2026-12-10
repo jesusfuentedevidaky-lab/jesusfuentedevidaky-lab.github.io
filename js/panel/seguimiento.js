@@ -73,6 +73,7 @@ export function Seguimiento({ d, p, m, textos = {} }) {
       <button class="fila__abrir" onClick=${() => setAbierto(s)}>
         <span class="fila__datos"><span class="fila__nombre">${s.nombre}</span>
           <span class="fila__detalle">${ORIGENES[s.origen]}${s.asignado_a ? ` · acompaña ${nombreDe(d, s.asignado_a)}` : ' · sin asignar'}${s.zona ? ` · ${s.zona}` : ''}${s.edad != null ? ` · ${s.edad} años` : ''}${s.situacion ? ` · ${SITUACION[s.situacion]}` : ''}</span></span>
+        ${s.persona_id && html`<span class="chip chip--lider">Tiene cuenta</span>`}
         ${s.por_tarjeta && html`<span class="chip">Tarjeta</span>`}
         ${s.decision !== 'ninguna' && html`<span class="chip chip--lider">${DECISIONES[s.decision]}</span>`}
         ${s.proximo_contacto && !['integrado', 'no_desea'].includes(s.estado) && html`<span class=${`chip ${s.proximo_contacto <= hoy ? 'chip--pendiente' : ''}`}>
@@ -110,6 +111,7 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
   };
   return html`<${Modal} titulo=${nuevo ? 'Agregar persona' : s.nombre} cerrar=${cerrar}>
     <form class="formulario formulario--plano" onSubmit=${guardar}>
+      ${s.persona_id && html`<p class="ficha-cuenta">Ya tiene cuenta en el panel: <${NombrePersona} d=${d} id=${s.persona_id} /></p>`}
       ${s.por_tarjeta && html`<dl class="datos-tarjeta">
         <div><dt>Visitó</dt><dd>${s.fecha_visita ? new Date(`${s.fecha_visita}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}</dd></div>
         <div><dt>Edad</dt><dd>${s.edad ?? '—'}</dd></div>

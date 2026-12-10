@@ -6,6 +6,7 @@ import { sb, mensajeError } from '../conexion.js';
 import { cargarBase, calcularPermisos } from './datos.js';
 import { pestanasDe, lemaDe } from './herramientas.js';
 import { Inicio } from './inicio.js';
+import { VincularVisita } from './vincular.js';
 import { Calendario } from './calendario.js';
 import { Supervision } from './supervision.js';
 import { EditorWeb } from './editor-web.js';
@@ -33,6 +34,7 @@ function Espera({ d, yo, salir, recargar }) {
       ? 'Si crees que es un error, habla con el pastor o el administrador de la iglesia.'
       : 'Tu cuenta está creada. El administrador la revisará pronto; cuando te aprueben y te asignen un ministerio, aquí verás tus herramientas.'}</p>
     ${!rechazado && html`<p class="espera__versiculo">«Cada uno según el don que ha recibido, minístrelo a los otros.» — 1 Pedro 4:10</p>`}
+    ${!rechazado && html`<${VincularVisita} />`}
     ${!rechazado && html`<${PerfilInicial} d=${d} recargar=${recargar} />`}
     <button class="boton boton--borde-oscuro" onClick=${salir}>Salir</button>
   </main>`;

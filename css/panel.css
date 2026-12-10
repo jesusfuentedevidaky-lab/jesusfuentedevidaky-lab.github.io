@@ -890,3 +890,8 @@
 .pedido-texto .testimonio { flex: 1; margin: 0; }
 .pedido-texto .boton { flex: none; }
 @media (max-width: 520px) { .pedido-texto { flex-direction: column; } }
+.vincular { background: #fff7e0; border: 1px solid #ecd391; border-radius: 16px; padding: 1.1rem 1.25rem; margin: 0 0 1.25rem; display: grid; gap: .6rem; text-align: left; }
+.vincular h2 { margin: 0; font-size: 1.25rem; }
+.vincular p { margin: 0; }
+.vincular__botones { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ficha-cuenta { margin: 0 0 .5rem; padding: .6rem .9rem; background: #eef6ee; border-radius: 10px; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
