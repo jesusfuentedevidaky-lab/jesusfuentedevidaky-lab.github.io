@@ -5,6 +5,7 @@ import { BandejaPedidos, usePedidosNuevos } from './pedidos.js';
 import { html, useState, ejecutar, Subpestanas, Campo, confirmar, useConsulta, datosDe, Cargando, ErrorCarga, toast, avisar, Modal, Selector } from './ui.js';
 import { telefonoWa } from './whatsapp.js';
 import { sb, mensajeError } from '../conexion.js';
+import { SUPABASE_URL, SUPABASE_CLAVE_PUBLICA } from '../config.js';
 import { nombreDe, rangosDe, cargoDeArea } from './datos.js';
 import { Retrato, NombrePersona, PersonaFila } from './retrato.js';
 
@@ -132,6 +133,7 @@ export function Reasignar({ d, persona, cerrar, recargar }) {
 function Personas({ d, recargar }) {
   const [buscar, setBuscar] = useState('');
   const [reasignar, setReasignar] = useState(null);
+  const [clavePara, setClavePara] = useState(null);
   const tiene = (id, cargo) => d.cargos.some((c) => c.persona_id === id && c.cargo === cargo);
   const cambiarCargo = (id, cargo, dar) => ejecutar(() => dar
     ? sb.from('cargos_generales').insert({ persona_id: id, cargo, asignado_por: d.yo.id })
@@ -160,8 +162,9 @@ function Personas({ d, recargar }) {
     </div>
     <ul class="filas">${lista.map((x) => html`<li class="fila" key=${x.id}>
       <span class="fila__datos"><span class="fila__nombre"><${PersonaFila} d=${d} id=${x.id} />
-        <button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setReasignar(x)}>Reasignar</button></span>
-        <span class="fila__detalle">${x.correo}${x.telefono ? ` · ${x.telefono}` : ''}</span>
+        <button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setReasignar(x)}>Reasignar</button>
+        ${tiene(d.yo.id, 'admin') && x.id !== d.yo.id && !tiene(x.id, 'admin') && html`<button class="boton boton--borde-oscuro mini" type="button" onClick=${() => setClavePara(x)}>Contraseña</button>`}</span>
+        <span class="fila__detalle">${[x.correo, x.telefono].filter(Boolean).join(' · ') || 'Sin correo ni teléfono'}</span>
         <span class="fila__detalle">${dondeSirve(x.id).join(' · ') || 'Sin ministerio'}</span></span>
       <span class="fila__acciones">
         <label class="interruptor"><input type="checkbox" checked=${tiene(x.id, 'pastor')} onChange=${(e) => cambiarCargo(x.id, 'pastor', e.target.checked)} /> Pastor</label>
@@ -173,6 +176,7 @@ function Personas({ d, recargar }) {
         ${x.id !== d.yo.id && !tiene(x.id, 'admin') && html`<button class="enlace enlace--peligro" type="button" onClick=${() => eliminarCuenta(x, recargar)}>Eliminar cuenta</button>`}
       </span></li>`)}</ul>
     ${reasignar && html`<${Reasignar} d=${d} persona=${reasignar} cerrar=${() => setReasignar(null)} recargar=${recargar} />`}
+    ${clavePara && html`<${NuevaClave} persona=${clavePara} cerrar=${() => setClavePara(null)} />`}
   </div>`;
 }
 
@@ -337,4 +341,55 @@ Dios te bendiga. — Jesús Fuente de Vida</pre></li>
               ${n.detalle && !fallo ? html`<br /><small>${n.detalle}</small>` : ''}</td></tr>`;
         })}</tbody></table></div>`}
   </div>`;
+}
+
+// Poner una contraseña nueva a quien la olvidó (sobre todo cuentas con teléfono, que no reciben correos).
+// La cambia la Edge Function «cambiar-clave», que comprueba en el servidor que quien llama es administración.
+const LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
+function claveAlAzar() {
+  const n = crypto.getRandomValues(new Uint32Array(12));
+  const t = [...n].map((x) => LETRAS[x % LETRAS.length]).join('');
+  return `${t.slice(0, 4)}-${t.slice(4, 8)}-${t.slice(8)}`;
+}
+
+export function NuevaClave({ persona, cerrar }) {
+  const [clave, setClave] = useState(claveAlAzar);
+  const [estado, setEstado] = useState('');   // '' | 'guardando' | 'lista'
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(clave); toast('Contraseña copiada.'); } catch { window.prompt('Copia la contraseña:', clave); }
+  };
+  const guardar = async (e) => {
+    e.preventDefault();
+    if (clave.length < 12) { avisar('La contraseña necesita al menos 12 caracteres.'); return; }
+    setEstado('guardando');
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/cambiar-clave`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_CLAVE_PUBLICA, Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ persona: persona.id, clave }),
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) { setEstado(''); avisar(res.error || 'No se pudo cambiar la contraseña.'); return; }
+      setEstado('lista');
+      toast('Contraseña cambiada.');
+    } catch { setEstado(''); avisar('No se pudo conectar. Inténtalo otra vez.'); }
+  };
+  const acceso = persona.correo || persona.telefono || 'su cuenta';
+  return html`<${Modal} titulo=${`Contraseña de ${persona.nombre}`} cerrar=${cerrar}>
+    <form class="formulario formulario--plano" onSubmit=${guardar}>
+      ${estado === 'lista'
+        ? html`<p>Listo. Dale a ${persona.nombre.split(' ')[0]} su contraseña nueva. Entra con <b>${acceso}</b> y esta contraseña:</p>
+          <p class="clave-nueva"><code>${clave}</code></p>
+          <div class="fila-botones"><button class="boton boton--principal" type="button" onClick=${copiar}>Copiar contraseña</button>
+            <button class="boton boton--borde-oscuro" type="button" onClick=${cerrar}>Cerrar</button></div>`
+        : html`<p>La contraseña que tenía dejará de funcionar. Después díctale o envíale la nueva.</p>
+          <${Campo} id="nc-clave" etiqueta="Contraseña nueva"><input id="nc-clave" value=${clave} minlength="12" maxlength="72" required autocomplete="off" spellcheck="false"
+            onInput=${(e) => setClave(e.target.value)} /><//>
+          <div class="fila-botones">
+            <button class="boton boton--borde-oscuro" type="button" onClick=${() => setClave(claveAlAzar())}>Generar otra</button>
+            <button class="boton boton--principal" type="submit" disabled=${estado === 'guardando'}>${estado === 'guardando' ? 'Cambiando…' : 'Cambiar contraseña'}</button>
+          </div>`}
+    </form>
+  <//>`;
 }

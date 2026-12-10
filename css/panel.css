@@ -895,3 +895,4 @@
 .vincular p { margin: 0; }
 .vincular__botones { display: flex; flex-wrap: wrap; gap: .5rem; }
 .ficha-cuenta { margin: 0 0 .5rem; padding: .6rem .9rem; background: #eef6ee; border-radius: 10px; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.clave-nueva code { display: inline-block; font-size: 1.4rem; letter-spacing: .05em; padding: .5rem .9rem; background: #f3f6fc; border-radius: 10px; user-select: all; }
