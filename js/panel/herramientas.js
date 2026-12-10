@@ -162,6 +162,13 @@ export const HERRAMIENTAS = {
       asistencia('Conteo de asistencia', { grupos: ['Adultos', 'Niños', 'Visitantes'], ayuda: 'Los ujieres anotan cuántas personas hubo en cada culto.' }),
     ],
   },
+  decoracion: {
+    lema: 'Alabanza y magnificencia delante de él; Poder y gloria en su santuario. — Salmo 96:6',
+    pestanas: [
+      programacion('Turnos de trabajo', { tipos: ['trabajo', 'evento', 'culto', 'reunion'], nuevo: 'Programar trabajo' }),
+      inventario('Inventario de decoración'),
+    ],
+  },
   evangelismo: {
     lema: 'Id por todo el mundo y predicad el evangelio a toda criatura. — Marcos 16:15',
     pestanas: [

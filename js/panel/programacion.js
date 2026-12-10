@@ -7,7 +7,7 @@ import { PersonaFila } from './retrato.js';
 import { ListaCulto } from './canciones.js';
 import { AvisoPersona, textoAsignado, copiarParaGrupo } from './whatsapp.js';
 
-export const TIPOS = { culto: 'Culto', ensayo: 'Ensayo', reunion: 'Reunión', clase: 'Clase', vigilia: 'Vigilia', ayuno: 'Ayuno', salida: 'Salida evangelística', evento: 'Evento', otro: 'Otro' };
+export const TIPOS = { culto: 'Culto', ensayo: 'Ensayo', reunion: 'Reunión', clase: 'Clase', vigilia: 'Vigilia', ayuno: 'Ayuno', salida: 'Salida evangelística', evento: 'Evento', trabajo: 'Jornada de trabajo', otro: 'Otro' };
 
 // Actividades próximas de toda la iglesia y sus puestos (para avisar choques de horario).
 export async function cargarAgenda({ desde = new Date(Date.now() - 86400000), hasta = null, ministerioId = null } = {}) {
