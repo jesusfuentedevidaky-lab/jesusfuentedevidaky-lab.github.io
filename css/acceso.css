@@ -17,3 +17,9 @@
 .boton--google[hidden], .acceso__o[hidden] { display: none; }
 .acceso__o { display: flex; align-items: center; gap: .75rem; color: #5b6b7a; font-size: .88rem; margin: .25rem 0; }
 .acceso__o::before, .acceso__o::after { content: ""; flex: 1; height: 1px; background: #dde3ea; }
+.acceso__eleccion { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.acceso__eleccion legend { font-weight: 600; margin-bottom: .4rem; padding: 0; }
+.acceso__eleccion label { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 46px; border: 1px solid var(--linea, #d9dee5); border-radius: 12px; cursor: pointer; font-weight: 600; }
+.acceso__eleccion label:has(input:checked) { border-color: var(--fuente, #1f3b6e); background: #eef3fb; color: var(--fuente, #1f3b6e); }
+.acceso__eleccion input { accent-color: var(--fuente, #1f3b6e); }
+.campo[hidden] { display: none; }

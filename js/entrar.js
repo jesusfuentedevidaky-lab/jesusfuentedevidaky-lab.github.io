@@ -1,6 +1,6 @@
 // Entrar, crear cuenta, recuperar y cambiar contraseña.
 import { sb, mensajeError } from './conexion.js';
-import { ENTRAR_CON_GOOGLE } from './config.js';
+import { ENTRAR_CON_GOOGLE, SUPABASE_URL, SUPABASE_CLAVE_PUBLICA } from './config.js';
 
 const formularios = [...document.querySelectorAll('form[data-modo]')];
 const urlPanel = new URL('panel.html', location.href).href;
@@ -9,6 +9,17 @@ function mostrarModo(modo) {
   formularios.forEach((f) => (f.hidden = f.dataset.modo !== modo));
   const activo = formularios.find((f) => !f.hidden);
   activo?.querySelector('input')?.focus();
+}
+
+// Las cuentas creadas con teléfono entran con un correo interno (Edge Function crear-cuenta-telefono).
+const DOMINIO_TEL = '@telefono.invalid';
+const digitosTel = (v) => String(v || '').replace(/\D/g, '').slice(-10);
+function usuarioDeAcceso(v) {
+  const t = String(v || '').trim();
+  if (t.includes('@')) return t;
+  const d = digitosTel(t);
+  if (d.length < 10) throw new Error('Escribe tu correo, o tu teléfono completo con el código de área.');
+  return `t${d}${DOMINIO_TEL}`;
 }
 
 function aviso(form, texto, ok = false) {
@@ -41,7 +52,7 @@ if (session && modoUrl !== 'nueva' && !location.hash.includes('type=recovery')) 
 document.getElementById('f-entrar').addEventListener('submit', (e) => {
   e.preventDefault();
   enviar(e.target, async ({ correo, clave }) => {
-    const { error } = await sb.auth.signInWithPassword({ email: correo.trim(), password: clave });
+    const { error } = await sb.auth.signInWithPassword({ email: usuarioDeAcceso(correo), password: clave });
     if (error) throw error;
     location.replace(urlPanel);
   });
@@ -50,14 +61,26 @@ document.getElementById('f-entrar').addEventListener('submit', (e) => {
 document.getElementById('f-registro').addEventListener('submit', (e) => {
   e.preventDefault();
   const form = e.target;
-  enviar(form, async ({ nombre, correo, telefono, clave, clave2 }) => {
-    if ((telefono || '').replace(/\D/g, '').length < 7) return aviso(form, 'Escribe tu número de teléfono.');
+  enviar(form, async ({ nombre, via, correo, telefono, clave, clave2 }) => {
     if (clave.length < 12) return aviso(form, 'La contraseña necesita al menos 12 caracteres.');
     if (clave !== clave2) return aviso(form, 'Las contraseñas no coinciden.');
+    if (via === 'telefono') {
+      if (digitosTel(telefono).length < 10) return aviso(form, 'Escribe tu número de teléfono completo, con el código de área.');
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/crear-cuenta-telefono`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_CLAVE_PUBLICA },
+        body: JSON.stringify({ nombre: nombre.trim(), telefono: telefono.trim(), clave }),
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) return aviso(form, res.error || 'No se pudo crear la cuenta. Inténtalo otra vez.');
+      const { error: e2 } = await sb.auth.signInWithPassword({ email: usuarioDeAcceso(telefono), password: clave });
+      if (e2) throw e2;
+      location.replace(urlPanel);
+      return;
+    }
     const { data, error } = await sb.auth.signUp({
       email: correo.trim(),
       password: clave,
-      options: { data: { nombre: nombre.trim(), telefono: telefono.trim() }, emailRedirectTo: urlPanel },
+      options: { data: { nombre: nombre.trim() }, emailRedirectTo: urlPanel },
     });
     if (error) throw error;
     form.reset();
@@ -70,6 +93,7 @@ document.getElementById('f-recuperar').addEventListener('submit', (e) => {
   e.preventDefault();
   const form = e.target;
   enviar(form, async ({ correo }) => {
+    if (!correo.includes('@')) return aviso(form, 'Las cuentas creadas con teléfono no reciben correos. Pide al administrador de la iglesia que te ayude a cambiar la contraseña.');
     const { error } = await sb.auth.resetPasswordForEmail(correo.trim(), {
       redirectTo: new URL('entrar.html?modo=nueva', location.href).href,
     });
@@ -103,3 +127,16 @@ if (ENTRAR_CON_GOOGLE) {
     if (error) { aviso(b.closest('form'), mensajeError(error)); b.disabled = false; }
   }));
 }
+
+// Crear cuenta: elegir correo o teléfono (solo uno de los dos).
+const fRegistro = document.getElementById('f-registro');
+fRegistro.addEventListener('change', (e) => {
+  if (e.target.name !== 'via') return;
+  for (const c of fRegistro.querySelectorAll('[data-via]')) {
+    const activo = c.dataset.via === e.target.value;
+    c.hidden = !activo;
+    const i = c.querySelector('input');
+    i.disabled = !activo; i.required = activo;
+  }
+  fRegistro.querySelector(`[data-via="${e.target.value}"] input`).focus();
+});
