@@ -50,13 +50,14 @@ document.getElementById('f-entrar').addEventListener('submit', (e) => {
 document.getElementById('f-registro').addEventListener('submit', (e) => {
   e.preventDefault();
   const form = e.target;
-  enviar(form, async ({ nombre, correo, clave, clave2 }) => {
+  enviar(form, async ({ nombre, correo, telefono, clave, clave2 }) => {
+    if ((telefono || '').replace(/\D/g, '').length < 7) return aviso(form, 'Escribe tu número de teléfono.');
     if (clave.length < 12) return aviso(form, 'La contraseña necesita al menos 12 caracteres.');
     if (clave !== clave2) return aviso(form, 'Las contraseñas no coinciden.');
     const { data, error } = await sb.auth.signUp({
       email: correo.trim(),
       password: clave,
-      options: { data: { nombre: nombre.trim() }, emailRedirectTo: urlPanel },
+      options: { data: { nombre: nombre.trim(), telefono: telefono.trim() }, emailRedirectTo: urlPanel },
     });
     if (error) throw error;
     form.reset();
