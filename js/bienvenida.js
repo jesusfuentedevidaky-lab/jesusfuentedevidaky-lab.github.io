@@ -19,6 +19,9 @@ form.addEventListener('submit', async (e) => {
   const nombre = form.nombre.value.trim();
   if (nombre.length < 2) { form.nombre.setAttribute('aria-invalid', 'true'); form.nombre.focus(); avisar('Escribe tu nombre, por favor.', false); return; }
   form.nombre.removeAttribute('aria-invalid');
+  const correo = form.correo.value.trim();
+  if (correo && !form.correo.checkValidity()) { form.correo.setAttribute('aria-invalid', 'true'); form.correo.focus(); avisar('Revisa el correo electrónico.', false); return; }
+  form.correo.removeAttribute('aria-invalid');
   const edad = form.edad.value === '' ? null : Math.max(0, Math.min(120, parseInt(form.edad.value, 10) || 0));
   const boton = form.querySelector('button[type="submit"]');
   boton.disabled = true; boton.textContent = 'Enviando…';
@@ -31,6 +34,7 @@ form.addEventListener('submit', async (e) => {
     invitado_por: form.como_supo.value === 'amigo' ? form.invitado_por.value.trim() || null : null,
     situacion: form.situacion.value || null,
     sexo: form.sexo.value || null,
+    correo: correo || null,
   });
   boton.disabled = false; boton.textContent = 'Enviar';
   if (error) { avisar(mensajeError(error) || 'No se pudo enviar. Inténtalo otra vez.', false); return; }
