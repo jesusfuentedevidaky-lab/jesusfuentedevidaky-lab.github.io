@@ -22,7 +22,7 @@ import { Constancias } from './tesoreria/constancias.js';
 import { Historial } from './tesoreria/historial.js';
 import { Permisos } from './permisos.js';
 import { Ajustes } from './tesoreria/ajustes.js';
-import { Registro, Cifras, AsistenciaCultos } from './estadistica.js';
+import { Registro, Cifras, AsistenciaCultos, RegistroDamas } from './estadistica.js';
 import { TarjetaQR } from './tarjeta-qr.js';
 
 const miembro = (p, m) => p.veTodo || p.pertenece(m.id);
@@ -140,6 +140,7 @@ export const HERRAMIENTAS = {
       programacion('Reuniones y eventos', { tipos: ['reunion', 'evento', 'ayuno', 'culto'], nuevo: 'Programar reunión' }),
       recursos('Estudios bíblicos', ESTUDIOS),
       asistencia('Asistencia', { grupos: ['Damas'] }),
+      { id: 'registro', texto: 'Registro de damas', ver: accede('registro'), vista: (x) => html`<${RegistroDamas} ...${x} />` },
       seguimiento('Acompañamiento', { nuevo: 'Agregar hermana', origen: 'invitado', vacio: 'Anota aquí a las hermanas nuevas o que necesitan visita y oración.' }),
       inventario('Inventario'),
     ],
@@ -159,7 +160,7 @@ export const HERRAMIENTAS = {
     pestanas: [
       programacion('Turnos de cocina, servicio y ujieres', { tipos: ['culto', 'evento', 'reunion'], nuevo: 'Nuevo turno' }),
       { id: 'inventario', texto: 'Inventario de la iglesia', ver: accede('inventario'), vista: (x) => html`<${Inventario} ...${x} general=${true} />` },
-      asistencia('Conteo de asistencia', { grupos: ['Adultos', 'Niños', 'Visitantes'], ayuda: 'Los ujieres anotan cuántas personas hubo en cada culto.' }),
+      { id: 'asistencia', texto: 'Conteo de asistencia', ver: accede('asistencia'), vista: () => html`<${AsistenciaCultos} soloLectura=${true} />` },
     ],
   },
   decoracion: {

@@ -4,6 +4,11 @@ import { html, useState, useConsulta, datosDe, ejecutar, confirmar, avisar, Camp
 import { sb, mensajeError } from '../conexion.js';
 import { PersonaFila } from './retrato.js';
 
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t || ''); toast('Texto copiado.'); }
+  catch { window.prompt('Copia el texto:', t || ''); }
+}
+
 export const TIPOS_PEDIDO = { agregar: 'Agregar algo', quitar: 'Quitar algo', modificar: 'Cambiar algo', otro: 'Otro' };
 const DONDE = { ministerio: 'Herramientas del ministerio', pagina: 'La página web pública', panel: 'El panel (esta consola)', otro: 'Otro' };
 // Qué significa cada tipo, con un ejemplo, para que quede claro lo que se está pidiendo.
@@ -136,7 +141,8 @@ function Pedido({ d, x, listo }) {
       <span class="fila__detalle">${TIPOS_PEDIDO[x.tipo]} · ${textoDonde(d, x)}${x.donde !== 'ministerio' && x.ministerio_id ? ` · ${nombreMin(d, x.ministerio_id)}` : ''} · ${fmt.fechaHora.format(new Date(x.creado_en))}</span>
       <${PersonaFila} d=${d} id=${x.persona_id} lider /></span>
     <span class=${`chip ${CHIP[x.estado]}`}>${ESTADOS[x.estado]}</span>
-    <blockquote class="testimonio">${x.detalle}</blockquote>
+    <div class="pedido-texto"><blockquote class="testimonio">${x.detalle}</blockquote>
+      <button class="boton boton--borde-oscuro mini" type="button" aria-label="Copiar el texto del pedido" onClick=${() => copiarTexto(x.detalle)}>Copiar texto</button></div>
     ${x.respuesta && html`<blockquote class="respuesta-servir"><b>Tu respuesta:</b> ${x.respuesta}</blockquote>`}
     <label class="solicitud-servir__campo" for=${`pa-${x.id}`}>${x.respuesta ? 'Cambiar la respuesta' : 'Respuesta para el líder'}</label>
     <textarea id=${`pa-${x.id}`} rows="2" maxlength="2000" value=${texto} onInput=${(e) => setTexto(e.target.value)}

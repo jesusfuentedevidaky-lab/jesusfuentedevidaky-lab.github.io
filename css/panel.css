@@ -886,3 +886,7 @@
 .grupo-dia { margin-top: .9rem; }
 .grupo-dia__titulo { font: 600 .98rem var(--sans); color: var(--fuente); margin: 0 0 .25rem; display: flex; gap: .5rem; align-items: baseline; }
 .grupo-dia__titulo small { color: var(--gris); font-weight: 400; }
+.pedido-texto { display: flex; gap: .6rem; align-items: flex-start; width: 100%; }
+.pedido-texto .testimonio { flex: 1; margin: 0; }
+.pedido-texto .boton { flex: none; }
+@media (max-width: 520px) { .pedido-texto { flex-direction: column; } }

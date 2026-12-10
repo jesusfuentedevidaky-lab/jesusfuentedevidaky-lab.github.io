@@ -113,6 +113,7 @@ function FichaPersona({ d, p, m, s, cerrar, guardado }) {
       ${s.por_tarjeta && html`<dl class="datos-tarjeta">
         <div><dt>Visitó</dt><dd>${s.fecha_visita ? new Date(`${s.fecha_visita}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}</dd></div>
         <div><dt>Edad</dt><dd>${s.edad ?? '—'}</dd></div>
+        ${s.sexo && html`<div><dt>Sexo</dt><dd>${s.sexo === 'F' ? 'Mujer' : 'Hombre'}</dd></div>`}
         <div><dt>Supo de nosotros</dt><dd>${s.como_supo === 'redes' ? 'Redes sociales' : s.como_supo === 'amigo' ? `Amigo o familia${s.invitado_por ? `: ${s.invitado_por}` : ''}` : '—'}</dd></div>
         <div><dt>Se identifica</dt><dd>${SITUACION[s.situacion] || '—'}</dd></div>
       </dl>`}

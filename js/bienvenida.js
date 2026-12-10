@@ -30,6 +30,7 @@ form.addEventListener('submit', async (e) => {
     como_supo: form.como_supo.value || null,
     invitado_por: form.como_supo.value === 'amigo' ? form.invitado_por.value.trim() || null : null,
     situacion: form.situacion.value || null,
+    sexo: form.sexo.value || null,
   });
   boton.disabled = false; boton.textContent = 'Enviar';
   if (error) { avisar(mensajeError(error) || 'No se pudo enviar. Inténtalo otra vez.', false); return; }

@@ -18,3 +18,5 @@
 .opcion input { width: 1.3rem; height: 1.3rem; accent-color: #1a3a8f; flex: none; }
 .tarjeta__enviar { width: 100%; font-size: 1.1rem; min-height: 52px; background: #1a3a8f; }
 .tarjeta__gracias { text-align: center; display: grid; justify-items: center; gap: .5rem; padding-top: 1.5rem; outline: none; }
+.tarjeta__grupo--fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tarjeta__grupo--fila legend { grid-column: 1 / -1; }

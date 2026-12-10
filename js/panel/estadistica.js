@@ -167,7 +167,8 @@ const cultoDe = (f) => { const dia = new Date(`${f}T12:00`).getDay(); return dia
 const diaCorto = (f) => new Date(`${f}T12:00`).toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' });
 const num = (v) => Math.max(0, Math.min(100000, parseInt(v, 10) || 0));
 
-export function AsistenciaCultos() {
+// soloLectura: Servicio ve el informe que anota Estadística, sin poder cambiarlo.
+export function AsistenciaCultos({ soloLectura = false } = {}) {
   const [mes, setMes] = useState(hoyISO().slice(0, 7));
   const { datos, error, cargando, recargar } = useConsulta(async () => {
     const [a, m] = mes.split('-').map(Number);
@@ -217,7 +218,7 @@ export function AsistenciaCultos() {
   };
 
   return html`<div class="asistencia-cultos">
-    <form class="formulario" onSubmit=${guardar}>
+    ${!soloLectura && html`<form class="formulario" onSubmit=${guardar}>
       <h2>Anotar asistencia</h2>
       <div class="fila-campos">
         <${Campo} id="ac-fecha" etiqueta="Fecha"><input id="ac-fecha" type="date" required value=${f.fecha}
@@ -234,7 +235,7 @@ export function AsistenciaCultos() {
         <p class="asistencia-cultos__total">Total: <b>${total}</b> personas</p>
         <button class="boton boton--principal" type="submit" disabled=${guardando}>${guardando ? 'Guardando…' : 'Guardar asistencia'}</button>
       </div>
-    </form>
+    </form>`}
 
     <section class="bloque">
       <div class="asistencia-cultos__cab">
@@ -246,15 +247,15 @@ export function AsistenciaCultos() {
       ${cargando ? html`<${Cargando} />` : error ? html`<${ErrorCarga} error=${error} reintentar=${recargar} />`
         : !lista.length ? html`<p class="ayuda">No hay asistencia anotada en este mes.</p>`
         : html`<div class="tabla-envoltura"><table class="tabla asistencia-cultos__tabla">
-            <thead><tr><th>Fecha</th><th>Culto</th><th>Adultos</th><th>Niños</th><th>Total</th><th><span class="solo-lectores">Acciones</span></th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Culto</th><th>Adultos</th><th>Niños</th><th>Total</th>${!soloLectura && html`<th><span class="solo-lectores">Acciones</span></th>`}</tr></thead>
             <tbody>${lista.map((r) => html`<tr key=${r.id}>
               <td>${diaCorto(r.fecha)}</td><td>${r.culto}${r.notas && html`<br /><small>${r.notas}</small>`}</td>
               <td>${r.adultos}</td><td>${r.ninos}</td><td><b>${r.adultos + r.ninos}</b></td>
-              <td class="asistencia-cultos__acciones"><button class="enlace" type="button" onClick=${() => editar(r)}>Editar</button>
-                <button class="enlace enlace--peligro" type="button" onClick=${() => borrar(r)}>Borrar</button></td></tr>`)}</tbody>
+              ${!soloLectura && html`<td class="asistencia-cultos__acciones"><button class="enlace" type="button" onClick=${() => editar(r)}>Editar</button>
+                <button class="enlace enlace--peligro" type="button" onClick=${() => borrar(r)}>Borrar</button></td>`}</tr>`)}</tbody>
             <tfoot>
-              <tr><th colspan="2">Total del mes (${lista.length} cultos)</th><td>${suma('adultos')}</td><td>${suma('ninos')}</td><td><b>${suma('total')}</b></td><td></td></tr>
-              <tr><th colspan="2">Promedio por culto</th><td>${prom('adultos')}</td><td>${prom('ninos')}</td><td><b>${prom('total')}</b></td><td></td></tr>
+              <tr><th colspan="2">Total del mes (${lista.length} cultos)</th><td>${suma('adultos')}</td><td>${suma('ninos')}</td><td><b>${suma('total')}</b></td>${!soloLectura && html`<td></td>`}</tr>
+              <tr><th colspan="2">Promedio por culto</th><td>${prom('adultos')}</td><td>${prom('ninos')}</td><td><b>${prom('total')}</b></td>${!soloLectura && html`<td></td>`}</tr>
             </tfoot></table></div>`}
     </section>
   </div>`;
@@ -342,5 +343,45 @@ export function MisDatosEstadistica() {
       </div>
       <div class="acciones-form"><button class="boton boton--principal" type="submit" disabled=${guardando}>${guardando ? 'Guardando…' : 'Guardar'}</button></div>
     </form>
+  </div>`;
+}
+
+// Damas: todas las mujeres del registro de Estadística (solo lectura; se editan en Estadística).
+// rpc registro_damas (migración 055): sin correo, dirección ni notas.
+export function RegistroDamas({ d }) {
+  const { datos, error, cargando, recargar } = useConsulta(async () => datosDe(await sb.rpc('registro_damas')), []);
+  const [buscar, setBuscar] = useState('');
+  if (cargando) return html`<${Cargando} />`;
+  if (error) return html`<${ErrorCarga} error=${error} reintentar=${recargar} />`;
+  const q = buscar.trim().toLowerCase();
+  const lista = datos.filter((r) => !q || [r.nombre, r.familia, r.telefono].some((x) => (x || '').toLowerCase().includes(q)));
+  const cumple = (f) => f ? new Date(`${f}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'long' }) : null;
+  const descargar = () => {
+    const cab = ['Nombre', 'Nacimiento', 'Edad', 'Teléfono', 'Estado civil', 'Familia', 'Estado'];
+    const filas = lista.map((r) => [r.nombre, r.fecha_nacimiento, edad(r.fecha_nacimiento) ?? '', r.telefono, texto(CIVIL, r.estado_civil), r.familia, texto(ESTADOS, r.estado)]);
+    const csv = [cab, ...filas].map((f) => f.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'registro-de-damas.csv'; a.click(); URL.revokeObjectURL(a.href);
+  };
+  return html`<div class="registro">
+    <h2>Registro de damas <span class="contador">${datos.length}</span></h2>
+    <div class="registro__barra">
+      <input class="buscador" type="search" placeholder="Buscar por nombre, familia o teléfono" aria-label="Buscar en el registro de damas"
+        value=${buscar} onInput=${(e) => setBuscar(e.target.value)} />
+      <button class="boton boton--borde-oscuro mini" type="button" disabled=${!lista.length} onClick=${descargar}>Descargar lista (Excel)</button>
+    </div>
+    ${!datos.length ? html`<p class="ayuda">Todavía no hay mujeres en el registro. Aparecen cuando su sexo está anotado en Estadística.</p>`
+      : !lista.length ? html`<p class="ayuda">Nadie coincide con la búsqueda.</p>`
+      : html`<ul class="filas">${lista.map((r) => html`<li class="fila registro__fila" key=${r.id}>
+          <${NombreRegistro} d=${d} r=${r} />
+          <span class="registro__datos">
+            ${edad(r.fecha_nacimiento) !== null && html`<span>${edad(r.fecha_nacimiento)} años · cumple el ${cumple(r.fecha_nacimiento)}</span>`}
+            ${r.telefono && html`<a href=${`tel:${r.telefono.replace(/[^0-9+]/g, '')}`}>${r.telefono}</a>`}
+            ${r.estado_civil && html`<span>${texto(CIVIL, r.estado_civil)}</span>`}
+            ${r.familia && html`<span>${r.familia}</span>`}
+            ${r.estado === 'revision' && html`<span class="chip mini chip--revision">En revisión</span>`}
+          </span>
+        </li>`)}</ul>`}
   </div>`;
 }
