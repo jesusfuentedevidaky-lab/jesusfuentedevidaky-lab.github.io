@@ -5,6 +5,10 @@ import { sb, mensajeError } from '../conexion.js';
 import { PersonaFila, Retrato, NombrePersona, enviarMensajeA } from './retrato.js';
 // En el directorio solo se muestra si es pastor, pastora o líder (no anciano ni predicador).
 const RANGOS_HERMANOS = ['pastor', 'pastora', 'lider'];
+// Avioncito de «enviar» (cuadrícula 24×24, trazo 2).
+const AVION = html`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14l11 -11" />
+  <path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5" /></svg>`;
 
 const hoyLouisville = () => {
   const f = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
@@ -29,7 +33,8 @@ export function Hermanos({ d }) {
       : html`<ul class="hermanos__lista">${lista.map((x) => html`<li class="hermanos__item" key=${x.id}>
         <${PersonaFila} d=${d} id=${x.id} tam="m" rangos=${RANGOS_HERMANOS} />
         <span class="hermanos__min">${ministeriosDe(x.id).join(' · ')}</span>
-        ${x.id !== d.yo.id && html`<button class="boton boton--borde-oscuro mini" type="button" onClick=${() => enviarMensajeA(x.id)}>Mensaje</button>`}
+        ${x.id !== d.yo.id && html`<button class="hermanos__enviar" type="button" onClick=${() => enviarMensajeA(x.id)}
+          aria-label=${`Enviar mensaje a ${x.nombre}`} title="Enviar mensaje">${AVION}</button>`}
       </li>`)}</ul>`}
   </div>`;
 }
