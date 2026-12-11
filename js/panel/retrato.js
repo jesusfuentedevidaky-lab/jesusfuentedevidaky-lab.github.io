@@ -13,7 +13,7 @@ const CLASE = { admin: 'chip--lider', pastor: 'chip--pastor', pastora: 'chip--pa
 const ORDEN = ['pastor', 'pastora', 'anciano', 'predicador', 'lider', 'admin'];
 // Rangos de una persona (visibles para todos) más sus cargos si el que mira puede verlos; sin repetir.
 export const rangosVisibles = (d, id) => ORDEN.filter((c) => rangosDe(d, id).includes(c) || d.cargos.some((x) => x.persona_id === id && x.cargo === c));
-export const Rangos = ({ d, id, mini }) => rangosVisibles(d, id).filter((c) => c !== 'admin' || !mini)
+export const Rangos = ({ d, id, mini, solo }) => rangosVisibles(d, id).filter((c) => (c !== 'admin' || !mini) && (!solo || solo.includes(c)))
   .map((c) => html`<span class=${`chip ${CLASE[c]}${mini ? ' mini' : ''}`} key=${c}>${CARGOS[c]}</span> `);
 
 const persona = (d, id) => d.personas.find((x) => x.id === id) || { id, nombre: 'Persona' };
@@ -84,9 +84,9 @@ export function NombrePersona({ d, id, texto }) {
 
 // Foto + nombre en una fila, en TODO el panel (regla del usuario): tocar la foto la amplía,
 // tocar el nombre abre el perfil (con «Enviar mensaje»). `lider` ya no se usa; se acepta por compatibilidad.
-export function PersonaFila({ d, id, tam = 'p' }) {
+export function PersonaFila({ d, id, tam = 'p', rangos }) {
   return html`<span class="persona-fila"><${Retrato} d=${d} id=${id} tam=${tam} ampliar />
-    <${NombrePersona} d=${d} id=${id} /> <${Rangos} d=${d} id=${id} mini /></span>`;
+    <${NombrePersona} d=${d} id=${id} /> <${Rangos} d=${d} id=${id} mini solo=${rangos} /></span>`;
 }
 
 // Abre (o crea) la conversación privada con esa persona y va a «Mensajes».

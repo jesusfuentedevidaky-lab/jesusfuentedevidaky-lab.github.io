@@ -3,6 +3,8 @@
 import { html, useState, useEffect, toast } from './ui.js';
 import { sb, mensajeError } from '../conexion.js';
 import { PersonaFila, Retrato, NombrePersona, enviarMensajeA } from './retrato.js';
+// En el directorio solo se muestra si es pastor, pastora o líder (no anciano ni predicador).
+const RANGOS_HERMANOS = ['pastor', 'pastora', 'lider'];
 
 const hoyLouisville = () => {
   const f = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
@@ -25,7 +27,7 @@ export function Hermanos({ d }) {
     <p class="hermanos__total">${lista.length === 1 ? '1 hermano' : `${lista.length} hermanos`}</p>
     ${lista.length === 0 ? html`<p class="vacio">Nadie coincide con la búsqueda.</p>`
       : html`<ul class="hermanos__lista">${lista.map((x) => html`<li class="hermanos__item" key=${x.id}>
-        <${PersonaFila} d=${d} id=${x.id} tam="m" />
+        <${PersonaFila} d=${d} id=${x.id} tam="m" rangos=${RANGOS_HERMANOS} />
         <span class="hermanos__min">${ministeriosDe(x.id).join(' · ')}</span>
         ${x.id !== d.yo.id && html`<button class="boton boton--borde-oscuro mini" type="button" onClick=${() => enviarMensajeA(x.id)}>Mensaje</button>`}
       </li>`)}</ul>`}
